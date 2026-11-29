@@ -1,0 +1,40 @@
+/* No.005「カチカチ！アメリカンクラッカー」：画面いっぱいのミニゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ） */
+body.site-clacker { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; background: #111; overscroll-behavior: none; display: flex; flex-direction: column; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; --strip-bg: #000; --strip-ink: #ffd23f; }
+body.site-clacker .hub-strip { flex: none; }
+.clacker-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; }
+#game { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#confetti { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; pointer-events: none; }
+#mute { position: absolute; top: 10px; right: 10px; z-index: 2; border: 3px solid #111; background: #fff; border-radius: 999px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
+
+/* おしまいの画面 */
+#over { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgba(12, 4, 34, .74); color: #fff; overflow: hidden; isolation: isolate; }
+#over[hidden] { display: none; }
+#over .rays { position: absolute; left: 50%; top: 36%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; z-index: -1; background: repeating-conic-gradient(rgba(255, 215, 0, .17) 0deg 8deg, transparent 8deg 16deg); animation: spin 18s linear infinite; }
+#over .rays.rainbow { background: repeating-conic-gradient(rgba(255, 59, 48, .26) 0deg 8deg, transparent 8deg 16deg, rgba(255, 204, 0, .26) 16deg 24deg, transparent 24deg 32deg, rgba(52, 199, 89, .26) 32deg 40deg, transparent 40deg 48deg, rgba(0, 122, 255, .26) 48deg 56deg, transparent 56deg 64deg, rgba(175, 82, 222, .26) 64deg 72deg, transparent 72deg 80deg); animation-duration: 9s; }
+#over h2 { margin: 0; font-size: 36px; font-weight: 900; letter-spacing: .1em; }
+#over .score { font-size: 64px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; background: linear-gradient(180deg, #fffbe0 0%, #ffe066 42%, #f0a400 58%, #fff1a0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 14px rgba(255, 200, 0, .55)); }
+#over .result { display: flex; align-items: center; gap: 18px; }
+#over .medal { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; border: 4px solid #111; font: 900 46px/1 system-ui, sans-serif; color: #fff; -webkit-text-stroke: 2px #111; box-shadow: 0 0 0 4px rgba(255, 255, 255, .25), 0 0 26px rgba(255, 215, 0, .6); }
+#over .medal.S { background: conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30); }
+#over .medal.A { background: radial-gradient(circle at 35% 30%, #fff6c0, #ffd700 45%, #c98a00); }
+#over .medal.B { background: radial-gradient(circle at 35% 30%, #ffffff, #cfd6de 45%, #7d8a97); }
+#over .medal.C { background: radial-gradient(circle at 35% 30%, #ffe0c2, #cd7f32 50%, #7a4a1e); }
+#over .medal.D { background: radial-gradient(circle at 35% 30%, #eeeeee, #9a9a9a 50%, #555555); }
+#over .medal.go { animation: medal .55s cubic-bezier(.2, 1.5, .4, 1) both; }
+#over .stamp { padding: 6px 18px; border: 4px solid #ff3b30; border-radius: 12px; background: #fff; color: #ff3b30; font-size: 24px; font-weight: 900; transform: rotate(-6deg); }
+#over .stamp small { display: block; font-size: 12px; color: #111; }
+#over .stamp.go { animation: slam .42s cubic-bezier(.2, 1.5, .4, 1) .3s both; }
+#over .record { font-weight: 900; color: #ffe66d; }
+#over .record.rainbow { font-size: 30px; background: linear-gradient(90deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: flow 1s linear infinite, pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+#over .detail { font-size: 15px; font-weight: 700; line-height: 1.7; }
+#over .later { visibility: hidden; }
+#over .buttons { display: grid; gap: 10px; margin-top: 8px; width: min(280px, 100%); }
+#over button { border: 3px solid #111; border-radius: 999px; padding: 12px 24px; font: 900 18px system-ui, sans-serif; cursor: pointer; }
+#again { background: linear-gradient(180deg, #fff3a0, #ffd23f); color: #111; box-shadow: 0 4px 0 #111; }
+#share { background: #111; color: #fff; border-color: #fff !important; }
+@keyframes slam { 0% { transform: scale(3.2) rotate(-16deg); opacity: 0; } 100% { transform: scale(1) rotate(-6deg); opacity: 1; } }
+@keyframes medal { 0% { transform: scale(0) rotate(-540deg); } 100% { transform: scale(1) rotate(0deg); } }
+@keyframes pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes flow { to { background-position: 200% 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #over .stamp.go, #over .medal.go, #over .record.rainbow, #over .rays { animation: none; } }

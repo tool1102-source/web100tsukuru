@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('カチカチ！アメリカンクラッカー', '指で手を持って上下にふり、アメリカンクラッカーを鳴らすミニゲーム。手の上と下で交互に鳴らすほど点が大きくなり、40連続でフィーバー。玉が手に3回当たったらおしまい。', false)}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('clacker')}"></header>
+
+<!-- No.005：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、ハイスコアと音の設定はこのブラウザにだけ残す -->
+<main class="clacker-stage">
+    <h1 class="visually-hidden">カチカチ！アメリカンクラッカー</h1>
+    <canvas id="game" aria-label="アメリカンクラッカーのゲーム。指で手を持って上下にふり、玉を鳴らします"></canvas>
+    <button id="mute" type="button" aria-label="音を消す">🔊</button>
+    <div id="over" hidden>
+        <div class="rays" id="over-rays"></div>
+        <h2>おしまい</h2>
+        <div class="score" id="over-score">0</div>
+        <div class="result later" id="over-result">
+            <div class="medal" id="over-rank"></div>
+            <div class="stamp" id="over-title"></div>
+        </div>
+        <div class="record later" id="over-record"></div>
+        <div class="detail later" id="over-detail"></div>
+        <div class="buttons">
+            <button id="again" type="button">もういちど</button>
+            <button id="share" type="button">X でじまんする</button>
+        </div>
+    </div>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+</main>
+
+<script th:src="@{/js/clacker-physics.js}"></script>
+<script th:src="@{/js/clacker.js}"></script>
+</body>
+</html>
