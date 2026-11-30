@@ -487,7 +487,8 @@
             S.wind += (S.windTarget - S.wind) * Math.min(1, dt * 0.8);
             while (now > S.nextSpawn) {
                 spawnSpark(now, false);
-                S.nextSpawn += 1000 / lerp(RULE.rate[0], RULE.rate[1], k) * (0.5 + rnd());
+                // 火の粉の数は画面の幅に比例させる（幅520pxで決めた密度を、スマホの狭い画面でも同じにする）
+                S.nextSpawn += 1000 / (lerp(RULE.rate[0], RULE.rate[1], k) * W / 520) * (0.5 + rnd());
             }
             if (now > S.nextBig) {
                 spawnSpark(now, true);
