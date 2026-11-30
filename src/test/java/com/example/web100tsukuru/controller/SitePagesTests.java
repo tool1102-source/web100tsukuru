@@ -47,20 +47,20 @@ class SitePagesTests {
                 .andExpect(content().string(containsString("href=\"/tools/\"")))
                 .andExpect(content().string(not(containsString("convertertools.jp"))))
                 .andExpect(content().string(containsString("href=\"/fiction\"")))
-                .andExpect(content().string(containsString("<strong>005</strong><span>/ 100</span>")))
-                .andExpect(content().string(containsString("のこり <b>95</b> 個")))
+                .andExpect(content().string(containsString("<strong>006</strong><span>/ 100</span>")))
+                .andExpect(content().string(containsString("のこり <b>94</b> 個")))
                 .andExpect(content().string(containsString("<meta name=\"viewport\"")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/\">")))
                 .andExpect(content().string(containsString("og:title")))
                 .andExpect(content().string(containsString("adsbygoogle")))
                 .andReturn().getResponse().getContentAsString();
 
-        // 100マス：作った5つはリンク、次の 006 に印、残りは空
-        assertThat(html.split("class=\"tile\\s*tile-done\"", -1).length - 1).isEqualTo(5);
+        // 100マス：作った6つはリンク、次の 007 に印、残りは空
+        assertThat(html.split("class=\"tile\\s*tile-done\"", -1).length - 1).isEqualTo(6);
         assertThat(html.split("class=\"tile\\s*tile-next\"", -1).length - 1).isEqualTo(1);
-        assertThat(html.split("class=\"tile\\s*tile-empty\"", -1).length - 1).isEqualTo(94);
-        assertThat(html).containsPattern("tile-next\">\\s*<span title=\"次に作るサイト\">006</span>");
-        assertThat(html).contains("href=\"/vote\"", "href=\"/auction\"", "href=\"/clacker\"", "/img/sites/005.jpg");
+        assertThat(html.split("class=\"tile\\s*tile-empty\"", -1).length - 1).isEqualTo(93);
+        assertThat(html).containsPattern("tile-next\">\\s*<span title=\"次に作るサイト\">007</span>");
+        assertThat(html).contains("href=\"/vote\"", "href=\"/auction\"", "href=\"/clacker\"", "/img/sites/005.jpg", "href=\"/ageha\"", "/img/sites/006.jpg");
     }
 
     @Test
@@ -212,7 +212,7 @@ class SitePagesTests {
                 .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
                 .andExpect(content().string(containsString("No.003 / 100")));
         // X などで共有したときの画像は、サイトごとに分かれ、大きいカードで出す
-        for (String[] page : new String[][]{{"/", "hub"}, {"/fiction", "fiction"}, {"/vote", "vote"}, {"/vote/terms", "vote"}, {"/auction", "auction"}, {"/clacker", "clacker"}}) {
+        for (String[] page : new String[][]{{"/", "hub"}, {"/fiction", "fiction"}, {"/vote", "vote"}, {"/vote/terms", "vote"}, {"/auction", "auction"}, {"/clacker", "clacker"}, {"/ageha", "ageha"}}) {
             mvc.perform(get(page[0]))
                     .andExpect(content().string(containsString(
                             "<meta property=\"og:image\" content=\"https://web100tsukuru.com/img/og/" + page[1] + ".jpg\">")))
@@ -221,6 +221,7 @@ class SitePagesTests {
         mvc.perform(get("/img/og/vote.jpg")).andExpect(status().isOk());
         mvc.perform(get("/img/og/auction.jpg")).andExpect(status().isOk());
         mvc.perform(get("/img/og/clacker.jpg")).andExpect(status().isOk());
+        mvc.perform(get("/img/og/ageha.jpg")).andExpect(status().isOk());
         // エラー画面は、もともと開こうとしたページのサイトに合わせる（MockMvc はエラー画面を描かないので、判定だけ確かめる）
         assertThat(GlobalModelAttributes.siteOf("/fiction/99999")).isEqualTo("fiction");
         assertThat(GlobalModelAttributes.siteOf("/vote/1/report")).isEqualTo("vote");
@@ -249,6 +250,26 @@ class SitePagesTests {
         mvc.perform(get("/js/clacker.js")).andExpect(status().isOk());
         mvc.perform(get("/js/clacker-physics.js")).andExpect(status().isOk());
         mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/clacker</loc>")));
+    }
+
+    @Test
+    void アゲハ蝶のゲームは画面いっぱいで_トップへ戻る帯があり_広告は載せない() throws Exception {
+        mvc.perform(get("/ageha"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"site-ageha\"")))
+                .andExpect(content().string(containsString("No.006 / 100")))
+                .andExpect(content().string(containsString("<title>アゲハ蝶と火の粉</title>")))
+                .andExpect(content().string(containsString("<canvas id=\"game\"")))
+                .andExpect(content().string(containsString("/css/ageha")))
+                .andExpect(content().string(containsString("/js/ageha")))
+                .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/ageha\">")))
+                .andExpect(content().string(not(containsString("adsbygoogle"))))
+                .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
+                .andExpect(content().string(not(containsString("class=\"site-header\""))));
+        mvc.perform(get("/js/ageha.js")).andExpect(status().isOk());
+        mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/ageha</loc>")));
+        assertThat(GlobalModelAttributes.siteOf("/ageha")).isEqualTo("ageha");
+        assertThat(GlobalModelAttributes.siteOf("/agehax")).isEqualTo("hub");
     }
 
     @Test

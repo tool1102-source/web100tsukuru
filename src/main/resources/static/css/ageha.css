@@ -1,0 +1,17 @@
+/* No.006「アゲハ蝶と火の粉」：画面いっぱいのミニゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ） */
+body.site-ageha { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; background: #05060f; overscroll-behavior: none; display: flex; flex-direction: column; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; --strip-bg: #05060f; --strip-ink: #ffe9a8; }
+body.site-ageha .hub-strip { flex: none; }
+.ageha-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; }
+#game { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#mute { position: absolute; top: 10px; right: 10px; z-index: 2; border: 2px solid rgba(255, 255, 255, .6); background: rgba(10, 12, 40, .6); color: #fff; border-radius: 999px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
+#over { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgba(5, 6, 20, .74); color: #fff; }
+#over[hidden] { display: none; }
+#over h2 { margin: 0; font-size: 38px; font-weight: 900; letter-spacing: .08em; }
+#over .lead { margin: 0; font-size: 17px; font-weight: 700; color: #ffe9a8; }
+#over .score { font-size: 54px; font-weight: 900; color: #ffd84d; line-height: 1; text-shadow: 0 0 18px rgba(255, 200, 80, .6); font-variant-numeric: tabular-nums; }
+#over .record { color: #ffd84d; font-weight: 900; }
+#over .detail { font-size: 15px; line-height: 1.8; }
+#over .buttons { display: grid; gap: 10px; margin-top: 8px; width: min(280px, 100%); }
+#over button { border: 2px solid #fff; border-radius: 999px; padding: 12px 24px; font: 900 18px system-ui, sans-serif; cursor: pointer; }
+#again { background: #ffd84d; color: #111; border-color: #ffd84d !important; }
+#share { background: transparent; color: #fff; }
