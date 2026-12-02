@@ -713,6 +713,7 @@
         $('b-next').textContent = '次の局へ（' + (S.streak + 1) + '本場）';
         ['win-fu', 'win-stats', 'win-break', 'win-zone', 'win-next'].forEach(id => $(id).classList.add('wait'));
         $('win-skip').hidden = S.bot;
+        $('win').scrollTop = 0;
         $('win').hidden = false;
         if (S.bot) return finishWin(true);
         const at = (ms, fn) => S.winTimers.push(setTimeout(fn, ms));
@@ -823,6 +824,8 @@
         };
         if (instant) return flip();
         S.winTimers.push(setTimeout(flip, 320));
+        // 画面に入りきらないときは、出し終わったあとで下までゆっくり送って「次の局へ」を見せる
+        S.winTimers.push(setTimeout(() => revealBottom($('win')), 900));
         el.classList.remove('pump');
         void el.offsetWidth;
         el.classList.add('pump');
@@ -873,6 +876,13 @@
         saveRec();
         later(S.bot ? 1 : 1400, showEnd);
     }
+    // 結果の画面が縦に入りきらないとき、下まで送ってボタンを見せる（下の余白の分だけ、ボタンは画面の下の端より上に来る）
+    function revealBottom(panel) {
+        if (panel.hidden || panel.scrollHeight <= panel.clientHeight + 2) return;
+        panel.scrollTo({top: panel.scrollHeight, behavior: RM ? 'auto' : 'smooth'});
+        // ゆっくり送る動きが止まる端末もあるので、少しあとで必ず下に合わせる
+        setTimeout(() => { if (!panel.hidden) panel.scrollTop = panel.scrollHeight; }, 700);
+    }
     // 数字と小さい単位（「5連荘」「73,000点」）
     function setNum(el, n, unit) {
         el.textContent = typeof n === 'number' ? n.toLocaleString('ja-JP') : n;
@@ -900,6 +910,7 @@
         const d = $('end-detail');
         d.textContent = '';
         lines.forEach(l => { const div = document.createElement('div'); div.textContent = l; d.appendChild(div); });
+        $('end').scrollTop = 0;
         $('end').hidden = false;
         const done = () => {
             setNum(es, S.streak, '連荘');
@@ -913,6 +924,7 @@
             burst(a.x, a.y, recStreak ? 60 : 25, STREAK_COLORS, 1);
             burst(b.x, b.y, recScore ? 60 : 25, 1, 1);
             if (recStreak || recScore) confetti(90, 1);
+            setTimeout(() => revealBottom($('end')), 700);
         };
         if (S.bot) return done();
         const t0 = performance.now(), dur = 1000;
@@ -1137,13 +1149,16 @@
     }
 
     // ------------------------------------------------------------ 描く
+    // 画面の下はいつもあけておく。X などのアプリの中のブラウザは、画面の下に自分のボタンや投稿の欄（高さ約210）を重ねてくるので、
+    // そこに手牌が隠れないように、手牌はその上に置く（とても低い画面では高さの4割まで）
+    const BOTTOM_SPACE = 215;
     function layout() {
         const top = 52;
         const handW = Math.min(W - 16, 500);
         const tw = Math.min(36, handW / 14.6);
         const th = tw * 1.38;
-        const handY = H - th - Math.max(14, H * 0.03);
-        const tableSize = Math.min(W - 12, handY - 70 - top);
+        const handY = H - Math.min(BOTTOM_SPACE, H * 0.4) - th - 10;
+        const tableSize = Math.max(100, Math.min(W - 12, handY - 70 - top));
         const cx = W / 2, cy = top + tableSize / 2 + 4;
         const rw = Math.min(22, tableSize * 0.056);
         return {top, tw, th, handY, handX: (W - (tw * 14 + tw * 0.45)) / 2, tableSize, cx, cy, rw, rh: rw * 1.36};

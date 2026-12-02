@@ -17,7 +17,8 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage #actions .b-call { background: linear-gradient(180deg, #ffe0a8, #ff9f43); color: #3a1a00; font-size: 18px; padding: 10px 18px; }
     .mahjong-stage #actions .b-kan { background: linear-gradient(180deg, #9be8ff, #2bb5e8); color: #00263a; font-size: 18px; padding: 10px 18px; }
     @keyframes beat { 50% { transform: scale(1.07); } }
-    .mahjong-stage .panel { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px; text-align: center; background: rgba(4, 18, 10, .93); overflow-y: auto; overflow-x: hidden; }
+    /* 下に 215px あける（X などのアプリの中のブラウザが画面の下にボタンや投稿の欄を重ねても、ボタンが隠れないように） */
+    .mahjong-stage .panel { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 18px min(233px, 40vh); text-align: center; background: rgba(4, 18, 10, .93); overflow-y: auto; overflow-x: hidden; }
     /* 中身が少ないときは真ん中、多いときは上から並べてスクロールできるように（真ん中寄せだと、はみ出た上の部分が見えなくなる） */
     .mahjong-stage .panel::before, .mahjong-stage .panel::after { content: ""; flex: 1 0 0; }
     .mahjong-stage .panel > * { flex-shrink: 0; }
