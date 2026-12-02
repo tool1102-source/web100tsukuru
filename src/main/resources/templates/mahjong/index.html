@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ツキまくり麻雀', '配牌がいつも最高の、ものすごく運のいい麻雀。ずっと親のまま、流局するまで何連荘できるかに挑む。チー・ポン・カン、リーチ、役満、八連荘、六倍役満まで。', false)}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('mahjong')}"></header>
+
+<!-- No.007：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す -->
+<main class="mahjong-stage">
+    <h1 class="visually-hidden">ツキまくり麻雀</h1>
+
+    <canvas id="game" aria-label="ツキまくり麻雀。いつも親で、配牌がとても良い麻雀で、何連荘できるかに挑みます"></canvas>
+    <button id="mute" type="button" aria-label="音を消す">🔊</button>
+    <button id="b-yaku" type="button" aria-label="この挑戦で集めた役を見る" hidden>役</button>
+    <div id="actions">
+        <button class="b-tsumo" id="b-tsumo" type="button" hidden>ツモ</button>
+        <button class="b-ron" id="b-ron" type="button" hidden>ロン</button>
+        <button class="b-riichi" id="b-riichi" type="button" hidden>リーチ</button>
+        <button class="b-pass" id="b-pass" type="button" hidden>見送る</button>
+    </div>
+
+    <div class="panel" id="title">
+        <div class="mj-logo">ツキまくり<br>麻雀</div>
+        <div class="sub">配牌がいつも最高。何連荘できる？</div>
+        <div class="sub" id="title-records"></div>
+        <div class="btns">
+            <button class="btn-main" id="b-start" type="button">挑戦する</button>
+            <button class="btn-sub" id="b-collect1" type="button">最高記録のコレクション</button>
+        </div>
+    </div>
+
+    <div class="panel" id="win" hidden>
+        <div class="rays" aria-hidden="true"><i></i></div>
+        <div class="kind" id="win-kind">ツモ</div>
+        <div class="lab-wrap" id="win-labwrap">
+            <div class="halo" aria-hidden="true"><i class="glow"></i><i class="star"></i><i class="star2"></i><i class="ring"></i><i class="ring2"></i><i class="orbit"><b style="--i:0">★</b><b style="--i:1">★</b><b style="--i:2">★</b><b style="--i:3">★</b><b style="--i:4">★</b><b style="--i:5">★</b><b style="--i:6">★</b><b style="--i:7">★</b></i></div>
+            <div class="label" id="win-label"></div>
+        </div>
+        <canvas id="win-hand" width="960" height="150"></canvas>
+        <div class="dora" id="win-dora"></div>
+        <ul id="win-yaku"></ul>
+        <div class="fu" id="win-fu"></div>
+        <div class="stats" id="win-stats">
+            <div class="stat"><div class="cap">獲得</div><div class="big" id="win-points">+0</div><div class="detail" id="win-total"></div></div>
+            <div class="stat streak"><div class="cap">連荘</div><div class="big" id="win-streak">0</div><div class="detail" id="win-best"></div></div>
+        </div>
+        <div class="detail" id="win-break"></div>
+        <div class="zone" id="win-zone" hidden></div>
+        <div class="btns" id="win-next"><button class="btn-main" id="b-next" type="button">次の局へ</button></div>
+        <div class="skip" id="win-skip">タップで飛ばす</div>
+    </div>
+
+    <div class="panel" id="end" hidden>
+        <h2>流局</h2>
+        <div class="sub">挑戦おわり</div>
+        <div class="stats">
+            <div class="stat streak"><div class="cap">連荘</div><div class="big" id="end-streak">0</div><div class="detail" id="end-best-streak"></div></div>
+            <div class="stat"><div class="cap">持ち点</div><div class="big" id="end-score">0</div><div class="detail" id="end-best-score"></div></div>
+        </div>
+        <div class="sub" id="end-detail"></div>
+        <div class="btns">
+            <button class="btn-main" id="b-again" type="button">もういちど</button>
+            <button class="btn-sub" id="b-share" type="button">X でシェア</button>
+            <button class="btn-sub" id="b-collect2" type="button">この挑戦で集めた役</button>
+        </div>
+    </div>
+
+    <div class="panel" id="collect" hidden>
+        <h2 id="collect-title">役のコレクション</h2>
+        <div class="sub" id="collect-count"></div>
+        <div class="grid" id="collect-grid"></div>
+        <h2 style="font-size:24px;margin-top:10px">トロフィー</h2>
+        <div class="trophy" id="collect-trophy"></div>
+        <div class="btns"><button class="btn-sub" id="b-close" type="button">とじる</button></div>
+    </div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <div id="blackout" aria-hidden="true" hidden><i></i></div>
+</main>
+
+<script th:src="@{/js/mahjong-engine.js}"></script>
+<script th:src="@{/js/mahjong.js}"></script>
+</body>
+</html>

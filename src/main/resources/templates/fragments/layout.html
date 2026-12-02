@@ -5,7 +5,7 @@
   使い方: <head th:replace="~{fragments/layout :: head('タイトル', '説明文', false)}"></head>
   3つ目を true にすると検索結果に出さない（投稿フォームやエラー画面用）。
   共有したときの画像は、モデルに ogImage（/ から始まるパス）があればそれ、なければサイトごとの画像。
-  見出し・色・書体はサイトごとに変える（site は GlobalModelAttributes が決める：hub / fiction / vote / auction / clacker / ageha）。
+  見出し・色・書体はサイトごとに変える（site は GlobalModelAttributes が決める：hub / fiction / vote / auction / clacker / ageha / mahjong）。
   body には th:class="'site-' + ${site ?: 'hub'}" を付け、色は style.css の .site-〇〇 で切り替える。
 -->
 <head th:fragment="head(title, description, noindex)"
@@ -38,13 +38,13 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@web100tsukuru">
 
-    <meta name="theme-color" th:content="${s == 'fiction'} ? '#111111' : (${s == 'vote'} ? '#ffffff' : (${s == 'auction'} ? '#5a1a22' : (${s == 'clacker'} ? '#000000' : (${s == 'ageha'} ? '#05060f' : '#f3efe6'))))" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" th:content="${s == 'fiction'} ? '#000000' : (${s == 'vote'} ? '#121212' : (${s == 'auction'} ? '#240b0f' : (${s == 'clacker'} ? '#000000' : (${s == 'ageha'} ? '#05060f' : '#131312'))))" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" th:content="${s == 'fiction'} ? '#111111' : (${s == 'vote'} ? '#ffffff' : (${s == 'auction'} ? '#5a1a22' : (${s == 'clacker'} ? '#000000' : (${s == 'ageha'} ? '#05060f' : (${s == 'mahjong'} ? '#0c2318' : '#f3efe6')))))" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" th:content="${s == 'fiction'} ? '#000000' : (${s == 'vote'} ? '#121212' : (${s == 'auction'} ? '#240b0f' : (${s == 'clacker'} ? '#000000' : (${s == 'ageha'} ? '#05060f' : (${s == 'mahjong'} ? '#0c2318' : '#131312')))))" media="(prefers-color-scheme: dark)">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" th:href="@{/favicon.ico}">
 
-    <!-- サイトごとの書体。トップは数字と英字の見出しだけ、ブログは極太の見出し用ゴシック。投票所は端末の書体のまま（読みもの系のサービスのように）。オークションは格式ばった明朝の見出し。クラッカーとアゲハ蝶のゲームは端末の書体（文字はゲームの画面に描く） -->
-    <th:block th:unless="${s == 'vote' or s == 'clacker' or s == 'ageha'}">
+    <!-- サイトごとの書体。トップは数字と英字の見出しだけ、ブログは極太の見出し用ゴシック。投票所は端末の書体のまま（読みもの系のサービスのように）。オークションは格式ばった明朝の見出し。クラッカー・アゲハ蝶・麻雀のゲームは端末の書体（文字はゲームの画面に描く） -->
+    <th:block th:unless="${s == 'vote' or s == 'clacker' or s == 'ageha' or s == 'mahjong'}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     </th:block>
@@ -55,14 +55,15 @@
     <link rel="stylesheet" th:if="${s == 'auction'}" th:href="@{/css/auction.css}">
     <link rel="stylesheet" th:if="${s == 'clacker'}" th:href="@{/css/clacker.css}">
     <link rel="stylesheet" th:if="${s == 'ageha'}" th:href="@{/css/ageha.css}">
+    <link rel="stylesheet" th:if="${s == 'mahjong'}" th:href="@{/css/mahjong.css}">
 
     <meta name="google-site-verification" content="yj4LGgoltxROKbI2DaOK9eTDbavhFgUfPISmX5yaD44">
     <!--
       広告は読み物のページだけ。フォーム・エラー・管理画面には載せない（AdSense の規約）。
-      クラッカーとアゲハ蝶のゲームは画面全体を指で操作するので、まちがって広告を押させないよう載せない
+      クラッカー・アゲハ蝶・麻雀のゲームは画面全体を指で操作するので、まちがって広告を押させないよう載せない
     -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4550031417169253"
-            crossorigin="anonymous" th:unless="${noindex or s == 'clacker' or s == 'ageha'}"></script>
+            crossorigin="anonymous" th:unless="${noindex or s == 'clacker' or s == 'ageha' or s == 'mahjong'}"></script>
 </head>
 <body>
 
@@ -71,7 +72,7 @@
     <div class="hub-strip" th:unless="${s == 'hub'}">
         <div class="wrap hub-strip-inner">
             <a th:href="@{/}"><span aria-hidden="true">←</span> webサイト100個作る人</a>
-            <span th:text="${s == 'fiction'} ? 'No.002 / 100' : (${s == 'vote'} ? 'No.003 / 100' : (${s == 'auction'} ? 'No.004 / 100' : (${s == 'clacker'} ? 'No.005 / 100' : 'No.006 / 100')))">No.002 / 100</span>
+            <span th:text="${s == 'fiction'} ? 'No.002 / 100' : (${s == 'vote'} ? 'No.003 / 100' : (${s == 'auction'} ? 'No.004 / 100' : (${s == 'clacker'} ? 'No.005 / 100' : (${s == 'ageha'} ? 'No.006 / 100' : 'No.007 / 100'))))">No.002 / 100</span>
         </div>
     </div>
 
@@ -89,6 +90,7 @@
                 <a th:href="@{/auction}"><span class="nav-long">らくがき</span>オークション</a>
                 <a th:href="@{/clacker}"><span class="nav-long">アメリカン</span>クラッカー</a>
                 <a th:href="@{/ageha}">アゲハ蝶<span class="nav-long">と火の粉</span></a>
+                <a th:href="@{/mahjong}"><span class="nav-long">ツキまくり</span>麻雀</a>
                 <a class="nav-ext" href="https://note.com/web100tsukuru" target="_blank" rel="noopener">note</a>
                 <a class="nav-ext" href="https://x.com/web100tsukuru" target="_blank" rel="noopener">X</a>
             </nav>
@@ -152,6 +154,7 @@
             <li><a th:href="@{/auction/rules}">オークションの遊び方と規約</a></li>
             <li><a th:href="@{/clacker}">カチカチ！アメリカンクラッカー</a></li>
             <li><a th:href="@{/ageha}">アゲハ蝶と火の粉</a></li>
+            <li><a th:href="@{/mahjong}">ツキまくり麻雀</a></li>
             <li><a th:href="@{/privacy}">プライバシーポリシー</a></li>
             <li><a href="https://note.com/web100tsukuru" target="_blank" rel="noopener">note</a></li>
             <li><a href="https://x.com/web100tsukuru" target="_blank" rel="noopener">X（@web100tsukuru）</a></li>
