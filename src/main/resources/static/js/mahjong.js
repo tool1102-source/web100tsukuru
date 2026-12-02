@@ -8,12 +8,45 @@
     const fctx = fxc.getContext('2d');
     const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const FONT = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif';
-    let W = 0, H = 0, DPR = 1;
+    // ゲームは横持ちで作る。スマホを縦のまま開いた（画面の回転が止まっている・X などのアプリの中のブラウザで回らない）ときは、
+    // ゲーム全体（#mj-root）を時計回りに90度回して置く。スマホを横にすると正しい向きになる
+    const root = document.getElementById('mj-root');
+    const outer = root.parentElement;
+    // 縦の画面の下は、X などのアプリの中のブラウザが自分のボタンや投稿の欄（高さ約210）を重ねてくるのであけておく。
+    // 回したゲームでは、その「画面の下」はゲームの右側になる
+    const BOTTOM_SPACE = 215;
+    // ?rot=1 で回した形、?rot=0 で回さない形を、パソコンでも試せる（確かめる用）
+    const FORCE_ROT = new URLSearchParams(location.search).get('rot');
+    const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    let W = 0, H = 0, DPR = 1, ROT = false, RES_R = 0, RES_B = 0;
     function resize() {
         DPR = Math.min(2, window.devicePixelRatio || 1);
-        const r = cv.getBoundingClientRect();
-        W = r.width;
-        H = r.height;
+        const ow = outer.clientWidth, oh = outer.clientHeight;
+        ROT = FORCE_ROT === '1' || (FORCE_ROT !== '0' && coarse() && oh > ow);
+        const rs = root.style;
+        if (ROT) {
+            rs.width = oh + 'px';
+            rs.height = ow + 'px';
+            rs.top = '0px';
+            rs.transform = 'translate(' + ow + 'px, 0) rotate(90deg)';
+        } else {
+            // パソコンで縦に長い窓のときは、横長の枠を上下の真ん中に置く
+            const h = Math.min(oh, Math.max(ow * 0.75, 320));
+            rs.width = ow + 'px';
+            rs.height = h + 'px';
+            rs.top = Math.round((oh - h) / 2) + 'px';
+            rs.transform = '';
+        }
+        W = root.clientWidth;
+        H = root.clientHeight;
+        RES_R = ROT ? Math.round(Math.min(BOTTOM_SPACE, W * 0.4)) : 0;
+        // スマホを横にして画面ごと回ったときは、下のホームバーの分だけ少しあける
+        RES_B = !ROT && coarse() ? 12 : 0;
+        rs.setProperty('--rr', RES_R + 'px');
+        rs.setProperty('--rb', RES_B + 'px');
+        rs.setProperty('--sw', (W - RES_R) + 'px');
+        rs.setProperty('--sh', (H - RES_B) + 'px');
+        root.classList.toggle('wide', (W - RES_R) / Math.max(1, H - RES_B) > 1.3);
         cv.width = Math.round(W * DPR);
         cv.height = Math.round(H * DPR);
         fxc.width = cv.width;
@@ -21,6 +54,15 @@
         layoutActions();
     }
     window.addEventListener('resize', resize);
+    // 画面の上の点（clientX / clientY）を、ゲームの中の点に直す（回しているときは向きも戻す）
+    function toLocal(sx, sy) {
+        if (ROT) {
+            const o = outer.getBoundingClientRect();
+            return [sy - o.top, o.right - sx];
+        }
+        const r = root.getBoundingClientRect();
+        return [sx - r.left, sy - r.top];
+    }
 
     const store = {
         get(k, d) { try { const v = localStorage.getItem('tsuki-mj-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -199,7 +241,7 @@
         hand: [], drawn: null, live: [], dead: [], opp: [[], [], []], rivers: [[], [], [], []],
         doraInds: [], uraInds: [], melds: [], kanChoices: [], calls: [], forbid: [], noYaku: [], rinshan: false, riichiInfo: null, riichiRows: [], riichi: false, dbl: false, ippatsu: false, first: true, furitenRiichi: false, tempFuriten: false,
         riichiMode: false, waits: [], ronTile: null, ronFrom: -1, oppTurn: 0, next: null, fx: [], flash: null, shake: 0,
-        press: -1, lastWin: null, winFx: null, winTimers: [], winDone: true, winSlammed: false, riverPos: [], bot: false, zone: false, zoneLeft: 0, zoneChain: 0, zoneMax: 0
+        press: -1, sel: -1, selAt: 0, selHints: 0, lastWin: null, winFx: null, winTimers: [], winDone: true, winSlammed: false, riverPos: [], bot: false, zone: false, zoneLeft: 0, zoneChain: 0, zoneMax: 0
     };
     let rnd = Math.random;
     let fake = null;
@@ -297,6 +339,7 @@
     // 自分の番：ツモ和了できるか、リーチできるか
     function myTurn() {
         S.mode = 'myturn';
+        S.sel = -1;
         S.riichiMode = false;
         S.riichiInfo = null;
         S.forbid = [];
@@ -653,8 +696,9 @@
     }
     // 結果の画面の中の場所（#fx に粒を出すため）
     function rel(el) {
-        const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect();
-        return {x: a.left - b.left + a.width / 2, y: a.top - b.top + a.height / 2};
+        const a = el.getBoundingClientRect();
+        const [x, y] = toLocal(a.left + a.width / 2, a.top + a.height / 2);
+        return {x, y};
     }
     function clearWinTimers() {
         S.winTimers.forEach(clearTimeout);
@@ -692,6 +736,8 @@
         buildDora(w);
         $('win-yaku').textContent = '';
         const lines = winLines(w);
+        // 役が多いときは列を増やして詰める（数え役満でもスクロールせずに全部並ぶように）
+        $('win-yaku').className = lines.length > 6 ? 'many' : '';
         $('win-fu').className = 'fu' + (isKazoe(r) ? ' kazoe' : '');
         $('win-fu').textContent = r.yakuman.length && !isKazoe(r) ? '' : (r.han + '翻' + (r.label && r.han >= 5 ? '' : ' ' + r.fu + '符'));
         $('win-points').textContent = '+0';
@@ -710,11 +756,25 @@
         z.textContent = w.zoneUp === 1 ? 'ゾーン突入！　次の' + ZONE.len + '局は役満が出やすい'
             : w.zoneUp ? 'ゾーン継続！　' + w.zoneUp + '連　残り' + ZONE.len + '局に戻る' : '';
         z.hidden = !w.zoneUp;
-        $('b-next').textContent = '次の局へ（' + (S.streak + 1) + '本場）';
+        const bn = $('b-next');
+        bn.textContent = '次の局へ';
+        const sm = document.createElement('small');
+        sm.textContent = (S.streak + 1) + '本場';
+        bn.appendChild(sm);
         ['win-fu', 'win-stats', 'win-break', 'win-zone', 'win-next'].forEach(id => $(id).classList.add('wait'));
         $('win-skip').hidden = S.bot;
         $('win').scrollTop = 0;
+        $('win').querySelector('.main').scrollTop = 0;
         $('win').hidden = false;
+        // 最後に出す点数と連荘の数で、枠に入る文字の大きさを決めておく
+        // 「ツモ」と並べて入りきらない長いランク（トリプル役満など）は文字を小さくする
+        lab.style.fontSize = '';
+        const room = lab.closest('.head').clientWidth - $('win-kind').offsetWidth - 24;
+        if (room > 0 && lab.scrollWidth > room) lab.style.fontSize = Math.floor(parseFloat(getComputedStyle(lab).fontSize) * room / lab.scrollWidth) + 'px';
+        fitBig($('win-points'), () => { $('win-points').textContent = '+' + w.gain.toLocaleString('ja-JP'); });
+        fitBig($('win-streak'), () => setNum($('win-streak'), S.streak + 1, '連荘'));
+        $('win-points').textContent = '+0';
+        setNum($('win-streak'), S.streak, '連荘');
         if (S.bot) return finishWin(true);
         const at = (ms, fn) => S.winTimers.push(setTimeout(fn, ms));
         let t = 220;
@@ -765,8 +825,7 @@
         if (rk >= 1) confetti(Math.min(240, 30 + rk * 25), lv);
         // 四倍役満から上は、結果の画面が出ている間も飾りを出し続ける（六倍役満は閉じるまで）
         if (rk >= 9) {
-            const b = lab.getBoundingClientRect();
-            S.labelFx = {rank: rk, x: p.x, y: p.y, w: b.width, until: clock() + (rk >= 11 ? 1e9 : rk >= 10 ? 6000 : 3500), spark: 0, bolt: 0, fw: 0, quake: clock()};
+            S.labelFx = {rank: rk, x: p.x, y: p.y, w: lab.offsetWidth, until: clock() + (rk >= 11 ? 1e9 : rk >= 10 ? 6000 : 3500), spark: 0, bolt: 0, fw: 0, quake: clock()};
         }
         // ダブル役満は2回、トリプル役満は3回…六倍役満は6回、叩きつける
         for (let i = 1; i <= Math.max(0, rk - 6); i++) {
@@ -883,6 +942,13 @@
         // ゆっくり送る動きが止まる端末もあるので、少しあとで必ず下に合わせる
         setTimeout(() => { if (!panel.hidden) panel.scrollTop = panel.scrollHeight; }, 700);
     }
+    // 大きい数字が枠からはみ出すときだけ、文字を小さくする（fill で最後に出す数字を入れて測る。カウントアップ中もその大きさのまま）
+    function fitBig(el, fill) {
+        el.style.fontSize = '';
+        fill();
+        const room = el.parentElement.clientWidth - 14, w = el.scrollWidth;
+        if (room > 0 && w > room) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * room / w) + 'px';
+    }
     // 数字と小さい単位（「5連荘」「73,000点」）
     function setNum(el, n, unit) {
         el.textContent = typeof n === 'number' ? n.toLocaleString('ja-JP') : n;
@@ -912,6 +978,10 @@
         lines.forEach(l => { const div = document.createElement('div'); div.textContent = l; d.appendChild(div); });
         $('end').scrollTop = 0;
         $('end').hidden = false;
+        fitBig(es, () => setNum(es, S.streak, '連荘'));
+        fitBig(ec, () => setNum(ec, S.score, '点'));
+        setNum(es, 0, '連荘');
+        setNum(ec, 0, '点');
         const done = () => {
             setNum(es, S.streak, '連荘');
             setNum(ec, S.score, '点');
@@ -1011,9 +1081,12 @@
             () => doCall(o)));
     }
     // ボタンの下のふちを手牌のすぐ上にそろえる（折り返すと上に伸びる）
+    // ボタンは手牌の上の右寄せ。下のふちを「聴牌　待ち…」の行の上にそろえる（折り返すと上に伸びる）
     function layoutActions() {
         const L = layout();
-        $('actions').style.bottom = Math.round(H - L.handY + 12) + 'px';
+        const a = $('actions');
+        a.style.bottom = Math.round(H - L.handY + 24) + 'px';
+        a.style.maxWidth = Math.round(L.PW * 0.62) + 'px';
     }
     bT.addEventListener('click', () => win(true));
     bR.addEventListener('click', () => win(false));
@@ -1067,18 +1140,18 @@
         window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent((document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
     });
 
-    // ------------------------------------------------------------ 手牌の操作：押した牌が持ち上がり、そのまま離すと切る
+    // ------------------------------------------------------------ 手牌の操作
+    // マウスは、押した牌が持ち上がり、そのまま離すと切る。
+    // 指（スマホ）は、1回目のタップで持ち上がり、同じ牌をもう一度タップすると切る（押し間違えて切らないように）。
+    // リーチの一覧の行は大きいので、指でも1回で切る
     function tileAt(x, y) {
         const rects = S.handRects || [];
-        for (const r of rects) if (x >= r.x && x <= r.x + r.w && y >= r.y - r.w * 0.6 && y <= r.y + r.h) return r.id;
-        for (const r of S.riichiRows || []) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.id;
+        for (const r of rects) if (x >= r.x && x <= r.x + r.w && y >= r.y - r.w * 0.6 && y <= r.y + r.h + 8) return {id: r.id, row: false};
+        for (const r of S.riichiRows || []) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return {id: r.id, row: true};
         return null;
     }
     const canTap = id => S.mode === 'myturn' && (S.riichi ? id === S.drawn && !S.tsumoRes && S.kanChoices.length > 0 : (!S.riichiMode || S.riichiChoices.includes(id)) && !S.forbid.includes(kindOf(id)));
-    function point(e) {
-        const r = cv.getBoundingClientRect();
-        return [e.clientX - r.left, e.clientY - r.top];
-    }
+    const point = e => toLocal(e.clientX, e.clientY);
     cv.addEventListener('pointerdown', e => {
         e.preventDefault();
         audio();
@@ -1088,22 +1161,29 @@
             fn();
             return;
         }
-        const [x, y] = point(e);
-        const id = tileAt(x, y);
-        S.press = id !== null && canTap(id) ? id : -1;
+        const hit = tileAt(...point(e));
+        S.press = hit && canTap(hit.id) ? hit.id : -1;
         try { cv.setPointerCapture(e.pointerId); } catch (err) { /* なにもしない */ }
     });
     cv.addEventListener('pointermove', e => {
         if (S.press === -1 && !e.buttons) return;
         if (!e.buttons && e.pointerType === 'mouse') return;
-        const [x, y] = point(e);
-        const id = tileAt(x, y);
-        S.press = id !== null && canTap(id) ? id : -1;
+        const hit = tileAt(...point(e));
+        S.press = hit && canTap(hit.id) ? hit.id : -1;
     });
     cv.addEventListener('pointerup', e => {
-        const [x, y] = point(e);
-        const id = tileAt(x, y);
-        if (S.press !== -1 && id === S.press) discard(id);
+        const hit = tileAt(...point(e));
+        if (S.press !== -1 && hit && hit.id === S.press) {
+            if (e.pointerType === 'mouse' || hit.row || S.sel === hit.id) {
+                if (S.sel === hit.id) S.selHints++;
+                S.sel = -1;
+                discard(hit.id);
+            } else {
+                S.sel = hit.id;
+                S.selAt = clock();
+                click(0.25, 1800);
+            }
+        } else if (!hit) S.sel = -1;
         S.press = -1;
     });
     cv.addEventListener('pointercancel', () => { S.press = -1; });
@@ -1149,19 +1229,34 @@
     }
 
     // ------------------------------------------------------------ 描く
-    // 画面の下はいつもあけておく。X などのアプリの中のブラウザは、画面の下に自分のボタンや投稿の欄（高さ約210）を重ねてくるので、
-    // そこに手牌が隠れないように、手牌はその上に置く（とても低い画面では高さの4割まで）
-    const BOTTOM_SPACE = 215;
+    // 横持ちの配置。手牌は下いっぱい、その上に卓。使うのは右（RES_R）と下（RES_B）をあけた残り（PW × PH）。
+    // 卓は、真ん中の札・4人の捨て牌（自分は下、対面は上、下家は右、上家は左）・相手の手（裏、捨て牌の外に細く）。
+    // 捨て牌がいちばん大きくなる並べ方を2つから選ぶ：
+    //   A 全員6枚ずつ3段（正方形に近い画面）
+    //   B 自分と対面は9枚ずつ2段で横に広げ、札も横長にする（横に広い画面。高さが足りないぶんを横で取り返す）
     function layout() {
-        const top = 52;
-        const handW = Math.min(W - 16, 500);
-        const tw = Math.min(36, handW / 14.6);
+        const PW = W - RES_R, PH = H - RES_B;
+        const top = 6;
+        const tw = Math.max(16, Math.min((PW - 16) / 14.8, PH * 0.12, 60));
         const th = tw * 1.38;
-        const handY = H - Math.min(BOTTOM_SPACE, H * 0.4) - th - 10;
-        const tableSize = Math.max(100, Math.min(W - 12, handY - 70 - top));
-        const cx = W / 2, cy = top + tableSize / 2 + 4;
-        const rw = Math.min(22, tableSize * 0.056);
-        return {top, tw, th, handY, handX: (W - (tw * 14 + tw * 0.45)) / 2, tableSize, cx, cy, rw, rh: rw * 1.36};
+        const handY = PH - th - Math.max(6, PH * 0.02);
+        // 手牌の上に「聴牌　待ち…」の1行
+        const availV = handY - 18 - top - 4;
+        const cap = Math.min(34, tw * 0.82);
+        // 1枚の幅 rw に対して、卓の縦と横の長さ（相手の手の帯 0.46rw と、すき間を含む）
+        const rwA = Math.min(cap, (availV - 24) / 11.82, (PW - 42) / 15.08);
+        const rwB = Math.min(cap, (availV - 20) / 8.2, (PW - 44) / 18.08);
+        const B = rwB > rwA * 1.04;
+        const rw = Math.max(8, B ? rwB : rwA);
+        const rh = rw * 1.36;
+        const cols = B ? 9 : 6;
+        const rowsTB = (B ? 2 : 3) * (rh + 2), rowsLR = 3 * (rh + 2);
+        const bw = cols * (rw + 1) + 4, bh = (B ? 2.3 : 3.2) * rw;
+        const stripH = rw * 0.46;
+        const up = bh / 2 + 4 + rowsTB + 4 + stripH, down = bh / 2 + 4 + rowsTB, side = bw / 2 + 4 + rowsLR + 4 + stripH;
+        const cx = PW / 2;
+        const cy = top + up + Math.max(0, availV - up - down) / 2;
+        return {PW, PH, top, tw, th, handY, cx, cy, rw, rh, cols, bw, bh, up, down, side, stripH, tx: cx - side, ty: cy - up, tW: side * 2, tH: up + down};
     }
 
     function roundRect(c, x, y, w, h, r) {
@@ -1291,65 +1386,86 @@
             ctx.lineWidth = 4 + 3 * pulse;
             ctx.shadowColor = '#ff7eb6';
             ctx.shadowBlur = 18;
-            ctx.strokeRect(L.cx - L.tableSize / 2, L.cy - L.tableSize / 2, L.tableSize, L.tableSize);
+            ctx.strokeRect(L.tx, L.ty, L.tW, L.tH);
             ctx.restore();
         }
         // 卓のふち
         ctx.strokeStyle = 'rgba(255, 255, 255, .08)';
         ctx.lineWidth = 2;
-        ctx.strokeRect(L.cx - L.tableSize / 2, L.cy - L.tableSize / 2, L.tableSize, L.tableSize);
-        // 真ん中の札
-        const box = L.tableSize * 0.3;
+        ctx.strokeRect(L.tx, L.ty, L.tW, L.tH);
+        // 真ん中の札：東一局 何本場・ドラ表示牌・残りの枚数・リーチ棒
+        const bw = L.bw, bh = L.bh, rw = L.rw;
         ctx.fillStyle = 'rgba(0, 0, 0, .35)';
-        roundRect(ctx, L.cx - box / 2, L.cy - box / 2, box, box, 10);
+        roundRect(ctx, L.cx - bw / 2, L.cy - bh / 2, bw, bh, Math.min(10, rw * 0.5));
         ctx.fill();
-        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffe9a8';
-        ctx.font = '900 ' + Math.round(box * 0.13) + 'px ' + FONT;
-        ctx.fillText('東一局 ' + S.streak + '本場', L.cx, L.cy - box * 0.32);
-        ctx.fillStyle = '#d9f0e2';
-        ctx.font = '700 ' + Math.round(box * 0.1) + 'px ' + FONT;
-        ctx.fillText('残り ' + S.live.length, L.cx, L.cy + box * 0.36);
-        // ドラ表示牌
-        if (S.mode !== 'title' && S.doraInds.length) {
-            ctx.fillStyle = '#d9f0e2';
-            ctx.font = '700 ' + Math.round(box * 0.09) + 'px ' + FONT;
-            if (S.doraInds.length === 1) {
-                const dw = box * 0.2, dh = dw * 1.36;
-                ctx.fillText('ドラ表示', L.cx - box * 0.16, L.cy - box * 0.04);
-                drawTile(ctx, L.cx + box * 0.06, L.cy - dh / 2 - box * 0.02, dw, dh, S.doraInds[0]);
-            } else {
-                const n = S.doraInds.length;
-                const dw = Math.min(box * 0.17, box * 0.88 / n - 2), dh = dw * 1.36;
-                ctx.fillText('ドラ表示', L.cx, L.cy - box * 0.15);
-                S.doraInds.forEach((id, i) => drawTile(ctx, L.cx - (n * (dw + 2)) / 2 + i * (dw + 2), L.cy - box * 0.09, dw, dh, id));
-            }
-        }
-        if (S.kyoutaku) {
-            // リーチ棒
+        const showDora = S.mode !== 'title' && S.doraInds.length;
+        const n = S.doraInds.length;
+        const dw = Math.min(rw * 0.78, (bw * 0.5) / Math.max(1, n) - 2), dh = dw * 1.36;
+        const stick = () => {
+            if (!S.kyoutaku) return;
+            const sw = Math.min(bw * 0.34, rw * 2.2), sx = L.cx + bw / 2 - sw - rw * 0.25, sy = L.cy + bh / 2 - rw * 0.42;
             ctx.fillStyle = '#fff';
-            roundRect(ctx, L.cx - box * 0.3, L.cy + box * 0.18, box * 0.6, box * 0.06, box * 0.03);
+            roundRect(ctx, sx, sy, sw, rw * 0.2, rw * 0.1);
             ctx.fill();
             ctx.fillStyle = '#d21f1f';
             ctx.beginPath();
-            ctx.arc(L.cx, L.cy + box * 0.21, box * 0.022, 0, Math.PI * 2);
+            ctx.arc(sx + sw / 2, sy + rw * 0.1, rw * 0.07, 0, Math.PI * 2);
             ctx.fill();
+        };
+        if (bw / bh > 2.6) {
+            // 横長の札：左に「東一局・残り」、右にドラ表示牌
+            const lx = L.cx - bw / 2 + rw * 0.4;
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#ffe9a8';
+            ctx.font = '900 ' + Math.round(rw * 0.56) + 'px ' + FONT;
+            ctx.fillText('東一局 ' + S.streak + '本場', lx, L.cy - bh * 0.2);
+            ctx.fillStyle = '#d9f0e2';
+            ctx.font = '700 ' + Math.round(rw * 0.46) + 'px ' + FONT;
+            ctx.fillText('残り ' + S.live.length, lx, L.cy + bh * 0.24);
+            if (showDora) {
+                const rx = L.cx + bw / 2 - rw * 0.4 - n * (dw + 2);
+                ctx.textAlign = 'right';
+                ctx.font = '700 ' + Math.round(rw * 0.4) + 'px ' + FONT;
+                ctx.fillText('ドラ表示', rx - 4, L.cy - bh * 0.12);
+                S.doraInds.forEach((id, i) => drawTile(ctx, rx + i * (dw + 2), L.cy - dh / 2 - bh * 0.12, dw, dh, id));
+            }
+        } else {
+            // 正方形に近い札：上から「東一局」「ドラ表示牌」「残り」
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffe9a8';
+            ctx.font = '900 ' + Math.round(rw * 0.56) + 'px ' + FONT;
+            ctx.fillText('東一局 ' + S.streak + '本場', L.cx, L.cy - bh * 0.33);
+            if (showDora) {
+                ctx.fillStyle = '#d9f0e2';
+                ctx.font = '700 ' + Math.round(rw * 0.4) + 'px ' + FONT;
+                const lw = ctx.measureText('ドラ表示').width + 6;
+                const gx = L.cx - (lw + n * (dw + 2)) / 2;
+                ctx.textAlign = 'left';
+                ctx.fillText('ドラ表示', gx, L.cy + bh * 0.03);
+                S.doraInds.forEach((id, i) => drawTile(ctx, gx + lw + i * (dw + 2), L.cy - dh / 2 + bh * 0.03, dw, dh, id));
+                ctx.textAlign = 'center';
+            }
+            ctx.fillStyle = '#d9f0e2';
+            ctx.font = '700 ' + Math.round(rw * 0.44) + 'px ' + FONT;
+            ctx.fillText('残り ' + S.live.length, L.cx - (S.kyoutaku ? bw * 0.18 : 0), L.cy + bh * 0.36);
         }
+        stick();
     }
 
     // 捨て牌：自分は下、下家は右、対面は上、上家は左。卓の真ん中を中心に回して描く
+    // （自分と対面は L.cols 枚ずつ、下家と上家は6枚ずつで折り返す。札からの距離は、上下は札の高さ、左右は札の幅で決まる）
     function drawRivers(now, L) {
-        const box = L.tableSize * 0.3;
         const ang = [0, -Math.PI / 2, Math.PI, Math.PI / 2];
         for (let p = 0; p < 4; p++) {
             ctx.save();
             ctx.translate(L.cx, L.cy);
             ctx.rotate(ang[p]);
-            const x0 = -L.rw * 3, y0 = box / 2 + 4;
+            const cols = p % 2 === 0 ? L.cols : 6;
+            const x0 = -(cols * (L.rw + 1)) / 2, y0 = (p % 2 === 0 ? L.bh : L.bw) / 2 + 4;
             let col = 0, row = 0, x = x0;
             S.rivers[p].forEach((r, i) => {
-                if (col === 6 && row < 2) { col = 0; row++; x = x0; }
+                if (col === cols && row < 2) { col = 0; row++; x = x0; }
                 const age = Math.min(1, (now - r.t) / 160);
                 const yy = y0 + row * (L.rh + 2) + (1 - age) * 14;
                 const hl = S.mode === 'callwait' && r.id === S.ronTile;
@@ -1378,12 +1494,12 @@
                 ctx.globalAlpha = 1;
                 col++;
             });
-            // 相手の手牌（裏）
+            // 相手の手牌（裏）。捨て牌の外側に細い帯で
             if (p > 0) {
                 const n = S.opp[p - 1].length;
-                const bw = L.rw * 0.92, bh = bw * 0.7;
-                const by = L.tableSize / 2 - bh - 4;
-                for (let i = 0; i < n; i++) drawTile(ctx, -n * bw / 2 + i * bw, by, bw - 1, bh, 0, {back: true});
+                const bw = (6.6 * L.rw) / 13, bh = L.stripH;
+                const by = (p === 2 ? L.up : L.side) - bh;
+                for (let i = 0; i < n; i++) drawTile(ctx, -n * bw / 2 + i * bw, by, bw - 0.5, bh, 0, {back: true});
             }
             ctx.restore();
         }
@@ -1432,12 +1548,12 @@
         const items = S.hand.slice();
         const rects = [];
         const nk = S.melds.length;
-        const maxW = Math.min(W - 16, 500);
+        const maxW = L.PW - 16;
         const concW = (14 - 3 * nk) * L.tw + L.tw * 0.45;
         const units = S.melds.reduce((a, m) => a + meldUnits(m), 0);
         const mw = nk ? Math.min(L.tw * 0.8, (maxW - concW - L.tw * 0.35 - (nk - 1) * L.tw * 0.2) / units) : 0;
         const meldW = nk ? L.tw * 0.35 + units * mw + (nk - 1) * L.tw * 0.2 : 0;
-        const x0 = (W - concW - meldW) / 2;
+        const x0 = (L.PW - concW - meldW) / 2;
         S.handX0 = x0;
         items.forEach((id, i) => rects.push({id, x: x0 + i * L.tw, y: L.handY, w: L.tw - 1.5, h: L.th}));
         if (S.drawn !== null) {
@@ -1465,8 +1581,10 @@
             rects.push({id: S.lastWin.winId, x: fx0 + (tx - fx0) * e, y: fy0 + (ty - fy0) * e - Math.sin(Math.PI * k) * 70, w: ww, h: ww * L.th / (L.tw - 1.5), drawn: true});
         }
         const landT = wf && S.lastWin.tsumo ? 220 : 280;
+        // 指で1回タップして選んだ牌（もう一度タップで切る）
+        if (S.sel !== -1 && !(S.mode === 'myturn' && canTap(S.sel) && rects.some(r => r.id === S.sel))) S.sel = -1;
         rects.forEach((r, i) => {
-            let lift = S.press === r.id ? r.w * 0.35 : 0;
+            let lift = S.press === r.id || S.sel === r.id ? r.w * 0.35 : 0;
             let glow = false;
             if (wf) {
                 const isWin = r.id === S.lastWin.winId;
@@ -1478,8 +1596,25 @@
             }
             const dim = S.mode === 'myturn' && ((S.riichiMode && !S.riichiChoices.includes(r.id)) || S.forbid.includes(kindOf(r.id)));
             const hl = S.mode === 'myturn' && S.riichiMode && S.riichiChoices.includes(r.id);
-            drawTile(ctx, r.x, r.y - lift, r.w, r.h, r.id, {dim, dora: isDora(r.id), hl: hl || glow || (showWin && r.id === S.lastWin.winId)});
+            drawTile(ctx, r.x, r.y - lift, r.w, r.h, r.id, {dim, dora: isDora(r.id), hl: hl || glow || S.sel === r.id || (showWin && r.id === S.lastWin.winId)});
         });
+        // はじめの数回だけ、選んだ牌の上に「もう一度タップで切る」
+        if (S.sel !== -1 && S.selHints < 4) {
+            const r = rects.find(x => x.id === S.sel);
+            if (r) {
+                ctx.save();
+                ctx.font = '900 12px ' + FONT;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'bottom';
+                const tx = Math.max(60, Math.min(L.PW - 60, r.x + r.w / 2)), ty = r.y - r.w * 0.35 - 6;
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = 'rgba(0, 0, 0, .8)';
+                ctx.strokeText('もう一度タップで切る', tx, ty);
+                ctx.fillStyle = '#ffe9a8';
+                ctx.fillText('もう一度タップで切る', tx, ty);
+                ctx.restore();
+            }
+        }
         if (wf && !wf.burst && el >= landT) {
             // 上がり牌の着地で火花
             wf.burst = true;
@@ -1490,7 +1625,7 @@
         // 役満は花火を何発か上げる
         if (wf && wf.level >= 4 && wf.fireworks < 5 && el > 450 + wf.fireworks * 260) {
             wf.fireworks++;
-            burst(L.cx + (Math.random() - 0.5) * L.tableSize * 0.8, L.cy + (Math.random() - 0.5) * L.tableSize * 0.6, 70, 5, 1.3);
+            burst(L.cx + (Math.random() - 0.5) * L.tW * 0.8, L.cy + (Math.random() - 0.5) * L.tH * 0.6, 70, 5, 1.3);
             if (!S.bot && soundOn()) boom(ac.currentTime, 0.25);
         }
         S.handRects = rects;
@@ -1516,19 +1651,21 @@
             ctx.textAlign = 'right';
             ctx.font = '900 13px ' + FONT;
             ctx.fillStyle = '#ff8a8a';
-            ctx.fillText(S.dbl ? 'ダブルリーチ中' : 'リーチ中', W - 12, L.handY - 14);
+            ctx.fillText(S.dbl ? 'ダブルリーチ中' : 'リーチ中', L.PW - 12, L.handY - 14);
         }
     }
 
     function drawRiichiList(L) {
         S.riichiRows = [];
         if (S.mode !== 'myturn' || !S.riichiMode || !S.riichiInfo || !S.riichiInfo.length) return;
+        // 手牌の上の左寄せ（右はリーチのボタン）。行が多いときは、上の端までに収まるよう行を低くする
         const rows = S.riichiInfo;
-        const tw = Math.min(24, L.tw * 0.72), th = tw * 1.36;
-        const rowH = th + 10;
-        const pw = Math.min(W - 20, 440), px = (W - pw) / 2;
+        const bottom = L.handY - 24, avail = bottom - 8;
+        const rowH = Math.max(22, Math.min(Math.min(24, L.tw * 0.72) * 1.36 + 10, (avail - 30) / rows.length));
+        const tw = Math.min(24, L.tw * 0.72, (rowH - 7) / 1.36), th = tw * 1.36;
+        const pw = Math.min(L.PW - 16 - Math.min(150, L.PW * 0.3), 440), px = 8;
         const ph = rows.length * rowH + 30;
-        const py = L.handY - 76 - ph;
+        const py = bottom - ph;
         ctx.save();
         ctx.fillStyle = 'rgba(0, 0, 0, .8)';
         roundRect(ctx, px, py, pw, ph, 12);
@@ -1540,8 +1677,9 @@
         ctx.textAlign = 'left';
         ctx.fillStyle = '#ffe9a8';
         ctx.font = '700 12px ' + FONT;
-        ctx.fillText('切る牌を選んでリーチ（残り＝まだ見えていない枚数）', px + 12, py + 14);
-        const pressK = S.press !== -1 ? kindOf(S.press) : -1;
+        ctx.fillText(pw >= 360 ? '切る牌を選んでリーチ（残り＝まだ見えていない枚数）' : '切る牌を選んでリーチ（残り＝見えていない枚数）', px + 12, py + 14, pw - 24);
+        const sel = S.press !== -1 ? S.press : S.sel;
+        const pressK = sel !== -1 ? kindOf(sel) : -1;
         rows.forEach((r, i) => {
             const y = py + 26 + i * rowH;
             const best = i === 0 && !r.furiten;
@@ -1550,17 +1688,19 @@
                 roundRect(ctx, px + 6, y, pw - 12, rowH - 4, 8);
                 ctx.fill();
             }
-            drawTile(ctx, px + 12, y + 3, tw, th, r.id);
+            const ty = y + (rowH - 4 - th) / 2;
+            drawTile(ctx, px + 12, ty, tw, th, r.id);
             ctx.fillStyle = '#fff';
             ctx.font = '700 13px ' + FONT;
-            ctx.fillText('切り → 待ち', px + 16 + tw, y + rowH / 2 - 2);
-            const wx = px + 16 + tw + ctx.measureText('切り → 待ち').width + 6;
+            const arrow = pw >= 330 ? '切り → 待ち' : '→';
+            ctx.fillText(arrow, px + 18 + tw, y + rowH / 2 - 2);
+            const wx = px + 18 + tw + ctx.measureText(arrow).width + 6;
             const right = px + pw - 12;
             ctx.font = '900 14px ' + FONT;
             const tag = r.furiten ? 'フリテン' : '残り' + r.left + '枚';
             const tagW = ctx.measureText(tag).width;
             const step = Math.min(tw + 2, (right - tagW - 8 - wx) / Math.max(1, r.waits.length));
-            r.waits.forEach((w, j) => drawTile(ctx, wx + j * step, y + 3, Math.min(tw, step - 1), th, w * 4 + 1));
+            r.waits.forEach((w, j) => drawTile(ctx, wx + j * step, ty, Math.min(tw, step - 1), th, w * 4 + 1));
             ctx.textAlign = 'right';
             ctx.fillStyle = r.furiten ? '#ff8a7a' : best ? '#ffd84d' : '#fff';
             ctx.fillText(tag, right, y + rowH / 2 - 2);
@@ -1583,7 +1723,7 @@
         ctx.textAlign = 'right';
         ctx.font = '900 17px ' + FONT;
         ctx.fillStyle = '#fff';
-        ctx.fillText(S.score.toLocaleString('ja-JP') + '点', W - 102, 26);
+        ctx.fillText(S.score.toLocaleString('ja-JP') + '点', L.PW - 12, 64);
         // この挑戦で集めた役の数（新しい役が増えると少し跳ねる）
         if (S.mode !== 'title') {
             const pop = Math.max(0, 1 - (clock() - (S.collectPopAt || -9e9)) / 400);
@@ -1592,10 +1732,9 @@
             ctx.fillStyle = pop > 0 ? '#ffd84d' : '#ffe9a8';
             ctx.fillText('役 ' + Object.keys(S.yakuCount).length + ' / ' + MJ.YAKU.length, 12, 48);
             if (S.zone) {
-                ctx.textAlign = 'right';
                 ctx.font = '900 13px ' + FONT;
                 ctx.fillStyle = `hsl(${(clock() / 6) % 360}, 100%, 72%)`;
-                ctx.fillText('ゾーン ' + S.zoneChain + '連　残り' + (S.zoneLeft + (S.mode === 'win' ? 0 : 1)) + '局', W - 102, 48);
+                ctx.fillText('ゾーン ' + S.zoneChain + '連　残り' + (S.zoneLeft + (S.mode === 'win' ? 0 : 1)) + '局', 12, 68);
             }
         }
     }
@@ -1637,11 +1776,11 @@
             ctx.strokeStyle = '#fff6d0';
             ctx.lineWidth = 14 * (1 - rk) + 1;
             ctx.beginPath();
-            ctx.arc(0, 0, 30 + rk * L.tableSize * 0.6, 0, Math.PI * 2);
+            ctx.arc(0, 0, 30 + rk * L.tW * 0.6, 0, Math.PI * 2);
             ctx.stroke();
         }
         const sc = el < 150 ? 2.6 - 1.68 * (el / 150) : el < 230 ? 0.92 + 0.08 * ((el - 150) / 80) : 1 + 0.025 * Math.sin(el / 90);
-        const size = Math.min(72 + lv * 6, W * 0.24);
+        const size = Math.min(72 + lv * 6, L.PW * 0.24, L.PH * 0.26);
         ctx.globalAlpha = fade;
         ctx.rotate(-0.06);
         ctx.scale(sc, sc);
@@ -1674,7 +1813,7 @@
             const size = f.kind === 'win' ? 64 : f.kind === 'riichi' || f.kind === 'zone' || f.kind === 'kan' || f.kind === 'call' ? 40 : 30;
             ctx.save();
             ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
-            ctx.translate(L.cx, L.cy + (f.kind === 'riichi' || f.kind === 'kan' || f.kind === 'call' ? L.tableSize * 0.32 : f.kind === 'zone' ? -L.tableSize * 0.3 : 0));
+            ctx.translate(L.cx, L.cy + (f.kind === 'riichi' || f.kind === 'kan' || f.kind === 'call' ? L.down * 0.62 : f.kind === 'zone' ? -L.up * 0.6 : 0));
             ctx.scale(0.6 + 0.4 * pop + (f.kind === 'win' ? 0.2 * (1 - pop) : 0), 0.6 + 0.4 * pop);
             ctx.font = '900 ' + size + 'px ' + FONT;
             ctx.textAlign = 'center';
@@ -1753,7 +1892,7 @@
         }
         if (rk >= 11 && now - L.fw > 420) {
             L.fw = now;
-            burst(W * (0.1 + Math.random() * 0.8), H * (0.1 + Math.random() * 0.5), 60, 5, 1.3);
+            burst((W - RES_R) * (0.1 + Math.random() * 0.8), H * (0.1 + Math.random() * 0.5), 60, 5, 1.3);
             confetti(14, 5);
             fxFlash = {color: `hsl(${Math.random() * 360}, 100%, 60%)`, a: 0.3, t: now, life: 220};
             if (!S.bot && soundOn()) boom(ac.currentTime, 0.2);
@@ -1843,14 +1982,17 @@
 
     // 上がった手を、結果の画面に描く（和了牌は少し離して光らせる）
     function drawWinHand(w) {
-        const c = $('win-hand').getContext('2d');
-        c.clearRect(0, 0, 960, 150);
+        const cvh = $('win-hand');
         const ids = sortHand(w.ids.filter(x => x !== w.winId));
         const melds = w.melds || [];
         const units = ids.length + 1.5 + (melds.length ? 0.5 + melds.reduce((a, m) => a + meldUnits(m), 0) + (melds.length - 1) * 0.3 : 0) + 0.2;
         const tw = Math.min(960 / 15.2, 952 / units), th = tw * 1.38;
-        // 加槓は2段に重なるので、そのときだけ下に寄せて上をあける
-        const top = melds.some(m => m.added != null) ? 150 - 6 - th : 6;
+        // 加槓は2段に重なるので、そのときだけ高さを取って下に寄せる。ないときは牌の高さに合わせて詰める
+        const kakan = melds.some(m => m.added != null);
+        cvh.height = kakan ? 150 : Math.ceil(th + 12);
+        const c = cvh.getContext('2d');
+        c.clearRect(0, 0, 960, cvh.height);
+        const top = kakan ? 150 - 6 - th : 6;
         const dk = doraKinds().concat(w.riichi ? uraKinds() : []);
         const isDora = id => isRed(id) || dk.includes(kindOf(id));
         ids.forEach((id, i) => drawTile(c, 4 + i * tw, top, tw - 3, th, id, {dora: isDora(id)}));
