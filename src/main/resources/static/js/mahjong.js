@@ -12,9 +12,10 @@
     // ゲーム全体（#mj-root）を時計回りに90度回して置く。スマホを横にすると正しい向きになる
     const root = document.getElementById('mj-root');
     const outer = root.parentElement;
-    // 縦の画面の下は、X などのアプリの中のブラウザが自分のボタンや投稿の欄（高さ約210）を重ねてくるのであけておく。
+    // 縦の画面のいちばん下は、X のアプリの中のブラウザが自分のボタン（✕・アドレス・再読み込み）と投稿の欄の端を重ねてくる。
+    // 本人の iPhone（375×667）の写真を画素で測ると、ページ（高さ約525）の下から約60が隠れる。余裕を足して64あける。
     // 回したゲームでは、その「画面の下」はゲームの右側になる
-    const BOTTOM_SPACE = 215;
+    const BOTTOM_SPACE = 64;
     // ?rot=1 で回した形、?rot=0 で回さない形を、パソコンでも試せる（確かめる用）
     const FORCE_ROT = new URLSearchParams(location.search).get('rot');
     const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -39,7 +40,7 @@
         }
         W = root.clientWidth;
         H = root.clientHeight;
-        RES_R = ROT ? Math.round(Math.min(BOTTOM_SPACE, W * 0.4)) : 0;
+        RES_R = ROT ? Math.round(Math.min(BOTTOM_SPACE, W * 0.2)) : 0;
         // スマホを横にして画面ごと回ったときは、下のホームバーの分だけ少しあける
         RES_B = !ROT && coarse() ? 12 : 0;
         rs.setProperty('--rr', RES_R + 'px');
@@ -766,9 +767,10 @@
         $('win').scrollTop = 0;
         $('win').querySelector('.main').scrollTop = 0;
         $('win').hidden = false;
+        lab.style.fontSize = '';
+        fitWin(lines);
         // 最後に出す点数と連荘の数で、枠に入る文字の大きさを決めておく
         // 「ツモ」と並べて入りきらない長いランク（トリプル役満など）は文字を小さくする
-        lab.style.fontSize = '';
         const room = lab.closest('.head').clientWidth - $('win-kind').offsetWidth - 24;
         if (room > 0 && lab.scrollWidth > room) lab.style.fontSize = Math.floor(parseFloat(getComputedStyle(lab).fontSize) * room / lab.scrollWidth) + 'px';
         fitBig($('win-points'), () => { $('win-points').textContent = '+' + w.gain.toLocaleString('ja-JP'); });
@@ -787,14 +789,50 @@
         if (r.label) { at(t, () => slamLabel(false)); t += 650; }
         at(t, () => countPoints(lv >= 4 ? 1400 : 900));
     }
-    function addYakuLine([n, h], i, quiet) {
+    function yakuLi([n, h]) {
         const li = document.createElement('li');
-        li.className = 'stamp' + (S.lastWin.newOnes.includes(n) ? ' new' : '');
+        if (S.lastWin.newOnes.includes(n)) li.className = 'new';
         const a = document.createElement('span');
         a.textContent = n;
         const b = document.createElement('span');
         b.textContent = h;
         li.append(a, b);
+        return li;
+    }
+    // 役を全部並べた最後の姿（隠してある点数やゾーンも場所は取っている）で測り、
+    // 役の一覧が中でスクロールしたり、画面からはみ出したりしなくなるまで、文字と牌の絵を5%ずつ小さくする
+    // 開くとき（lines あり）は 1 から測る。出し終えたとき（lines なし）は、並んだ本物で念のためもう一度測り、足りなければ続けて縮める
+    function fitWin(lines) {
+        const win = $('win'), main = win.querySelector('.main'), ul = $('win-yaku');
+        const temp = !!lines;
+        if (temp) {
+            ul.textContent = '';
+            lines.forEach(ln => ul.appendChild(yakuLi(ln)));
+            win.style.setProperty('--k', 1);
+        }
+        // 演出の拡大（判子・点数の跳ね・ランクの叩きつけ）で見かけの大きさが変わっても惑わされないよう、配置の値（offset）で測る
+        const span = el => {
+            const cs = [...el.children].filter(c => c.offsetParent !== null);
+            return cs.length ? Math.max(...cs.map(c => c.offsetTop + c.offsetHeight)) - Math.min(...cs.map(c => c.offsetTop)) : 0;
+        };
+        const over = () => {
+            // 上下の詰め物（::before / ::after）との間のすき間2つ分も足す
+            if (span(main) + 2 * (parseFloat(getComputedStyle(main).rowGap) || 0) > main.clientHeight - 1) return true;
+            // 横のはみ出しは、演出の始まる前（開くとき）だけ測る
+            if (temp && main.scrollWidth > main.clientWidth + 1) return true;
+            const bottom = Math.max(...['win-stats', 'win-next'].map(id => $(id).offsetTop + $(id).offsetHeight));
+            return bottom > win.clientHeight - parseFloat(getComputedStyle(win).paddingBottom) + 1;
+        };
+        let k = parseFloat(win.style.getPropertyValue('--k')) || 1;
+        while (k > 0.6 && over()) {
+            k = Math.round((k - 0.05) * 100) / 100;
+            win.style.setProperty('--k', k);
+        }
+        if (temp) ul.textContent = '';
+    }
+    function addYakuLine([n, h], i, quiet) {
+        const li = yakuLi([n, h]);
+        li.classList.add('stamp');
         $('win-yaku').appendChild(li);
         if (quiet) return;
         stampSound(i);
@@ -873,6 +911,7 @@
             const n = S.streak + 1, se = $('win-streak');
             setNum(se, n, '連荘');
             if (n > rec.bestStreak) { const b = $('win-best'); b.className = 'detail rec'; b.textContent = '記録更新！'; }
+            fitWin();
             if (instant) return;
             se.classList.remove('pump');
             void se.offsetWidth;

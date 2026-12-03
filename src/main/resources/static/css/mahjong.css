@@ -40,7 +40,8 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage #win::before, .mahjong-stage #win::after { display: none; }
     .mahjong-stage .wide #win { grid-template-columns: minmax(0, 560px) clamp(170px, 30%, 260px); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "head stats" "hand stats" "main stats" "main next"; align-items: center; }
     .mahjong-stage #win .head { grid-area: head; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; }
-    .mahjong-stage #win #win-hand { grid-area: hand; justify-self: center; width: min(100%, 480px, calc(var(--sh) * 2.4)); height: auto; }
+    /* --k：役を全部並べてもスクロールせずに収まるように、上がりの画面を開くときに JS が決める縮める割合（fitWin） */
+    .mahjong-stage #win #win-hand { grid-area: hand; justify-self: center; width: min(100%, calc(480px * var(--k, 1)), calc(var(--sh) * 2.4 * var(--k, 1))); height: auto; }
     .mahjong-stage #win .main { grid-area: main; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; overflow-y: auto; overflow-x: hidden; }
     .mahjong-stage #win .main::before, .mahjong-stage #win .main::after { content: ""; flex: 1 0 0; }
     .mahjong-stage #win .main > * { flex-shrink: 0; }
@@ -51,28 +52,28 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage .wide #win #win-next { width: 100%; }
     .mahjong-stage #win #b-next { white-space: nowrap; line-height: 1.15; }
     .mahjong-stage #win #b-next small { display: block; font-size: .68em; font-weight: 700; }
-    .mahjong-stage #win .label { font-size: min(46px, calc(var(--sh) * .13)); font-weight: 900; letter-spacing: .06em; line-height: 1.1; }
-    .mahjong-stage #win .kind { font-size: min(22px, calc(var(--sh) * .06)); font-weight: 900; color: #ffe9a8; }
+    .mahjong-stage #win .label { font-size: calc(min(46px, var(--sh) * .13) * var(--k, 1)); font-weight: 900; letter-spacing: .06em; line-height: 1.1; }
+    .mahjong-stage #win .kind { font-size: calc(min(22px, var(--sh) * .06) * var(--k, 1)); font-weight: 900; color: #ffe9a8; }
     .mahjong-stage #win ul { list-style: none; margin: 0; padding: 0; width: min(560px, 100%); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); column-gap: 14px; }
     /* 役が多いときは3列。列の幅は中身に合わせる（「門前清自摸和」など長い役の列だけ広く） */
     .mahjong-stage #win ul.many { grid-template-columns: repeat(3, minmax(0, max-content)); justify-content: center; column-gap: 12px; }
-    .mahjong-stage #win li { display: flex; justify-content: space-between; gap: 6px; font-size: min(16px, calc(var(--sh) * .043)); font-weight: 700; padding: 2px 4px; border-bottom: 1px dashed rgba(255, 255, 255, .18); white-space: nowrap; }
-    .mahjong-stage #win ul.many li { font-size: min(14px, calc(var(--sh) * .036)); padding: 1px 3px; }
+    .mahjong-stage #win li { display: flex; justify-content: space-between; gap: 6px; font-size: calc(min(16px, var(--sh) * .043) * var(--k, 1)); font-weight: 700; padding: 2px 4px; border-bottom: 1px dashed rgba(255, 255, 255, .18); white-space: nowrap; }
+    .mahjong-stage #win ul.many li { font-size: calc(min(14px, var(--sh) * .036) * var(--k, 1)); padding: 1px 3px; }
     .mahjong-stage #win ul.many li.new span:first-child::after { font-size: 8px; margin-left: 3px; padding: 0 3px; }
     .mahjong-stage #win li.stamp { animation: stamp .32s cubic-bezier(.2, 1.6, .4, 1) both; }
     .mahjong-stage #win li.new span:first-child::after { content: "NEW"; margin-left: 6px; font-size: 10px; color: #111; background: #ffd84d; border-radius: 4px; padding: 1px 4px; vertical-align: 2px; }
     .mahjong-stage #win .fu-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 2px 12px; }
-    .mahjong-stage #win .fu { font-size: min(16px, calc(var(--sh) * .045)); color: #d9f0e2; }
-    .mahjong-stage #win .fu.kazoe { font-size: min(28px, calc(var(--sh) * .06)); font-weight: 900; color: #ffd84d; text-shadow: 0 0 16px rgba(255, 200, 60, .8), 0 3px 0 #000; }
-    .mahjong-stage #win .zone { font-size: min(18px, calc(var(--sh) * .045)); font-weight: 900; padding: 4px 14px; border-radius: 999px; border: 2px solid #ff7eb6; color: #fff; background: linear-gradient(90deg, #7b2ff7, #f107a3); box-shadow: 0 0 22px rgba(241, 7, 163, .6); animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+    .mahjong-stage #win .fu { font-size: calc(min(16px, var(--sh) * .045) * var(--k, 1)); color: #d9f0e2; }
+    .mahjong-stage #win .fu.kazoe { font-size: calc(min(28px, var(--sh) * .06) * var(--k, 1)); font-weight: 900; color: #ffd84d; text-shadow: 0 0 16px rgba(255, 200, 60, .8), 0 3px 0 #000; }
+    .mahjong-stage #win .zone { font-size: calc(min(18px, var(--sh) * .045) * var(--k, 1)); font-weight: 900; padding: 4px 14px; border-radius: 999px; border: 2px solid #ff7eb6; color: #fff; background: linear-gradient(90deg, #7b2ff7, #f107a3); box-shadow: 0 0 22px rgba(241, 7, 163, .6); animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
     .mahjong-stage #win .zone[hidden] { display: none; }
     @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
-    .mahjong-stage #win .detail { font-size: min(13px, calc(var(--sh) * .036)); color: #b9d8c4; }
+    .mahjong-stage #win .detail { font-size: calc(min(13px, var(--sh) * .036) * var(--k, 1)); color: #b9d8c4; }
     /* ドラ表示牌（牌の絵）。裏ドラは伏せて置き、めくる。表と裏は1行に並べる */
-    .mahjong-stage #win .dora { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: min(13px, calc(var(--sh) * .036)); color: #b9d8c4; }
+    .mahjong-stage #win .dora { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: calc(min(13px, var(--sh) * .036) * var(--k, 1)); color: #b9d8c4; }
     .mahjong-stage #win .dora-row { display: flex; align-items: center; gap: 3px; }
     .mahjong-stage #win .dora-row > span:first-child { margin-right: 2px; }
-    .mahjong-stage #win .dt { position: relative; width: min(26px, max(18px, calc(var(--sh) * .06))); aspect-ratio: 26 / 38; perspective: 240px; }
+    .mahjong-stage #win .dt { position: relative; width: calc(min(26px, max(18px, var(--sh) * .06)) * var(--k, 1)); aspect-ratio: 26 / 38; perspective: 240px; }
     .mahjong-stage #win .dt canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
     .mahjong-stage #win .dt .face { transform: rotateY(180deg); }
     .mahjong-stage #win .dt.open .back { transform: rotateY(-180deg); }
@@ -89,7 +90,9 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage .stat.streak { border-color: rgba(127, 220, 255, .6); }
     .mahjong-stage .panel .stat.streak .big { color: #7fdcff; text-shadow: 0 0 18px rgba(80, 200, 255, .7); }
     .mahjong-stage .panel .stat .detail { font-size: min(12px, calc(var(--sh) * .033)); color: #b9d8c4; min-height: 1.4em; }
-    .mahjong-stage .panel .stat .detail.rec, .mahjong-stage #win .stat .detail.rec { color: #111; font-weight: 900; background: #ffd84d; border-radius: 999px; padding: 1px 9px; animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
+    /* 「記録更新！」の札に変わっても高さが変わらないように、行の高さを決めて上下の余白はつけない */
+    .mahjong-stage .panel .stat .detail { line-height: 1.4; }
+    .mahjong-stage .panel .stat .detail.rec, .mahjong-stage #win .stat .detail.rec { color: #111; font-weight: 900; background: #ffd84d; border-radius: 999px; padding: 0 9px; animation: pop .4s cubic-bezier(.2, 1.6, .4, 1) both; }
     .mahjong-stage .panel .big.pump { animation: pump .5s ease-out; }
     /* 挑戦おわり：見出しを1行にし、連荘と持ち点を横に並べて大きく、ボタンは横1列 */
     .mahjong-stage #end .end-head { display: flex; align-items: baseline; gap: 12px; }
@@ -99,7 +102,8 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage #end .stat .detail { font-size: min(13px, calc(var(--sh) * .036)); }
     .mahjong-stage #end #end-detail { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; font-size: min(14px, calc(var(--sh) * .038)); line-height: 1.5; }
     /* 役のコレクション：見出しと「とじる」は止めて、間だけスクロール。横に広い画面は一覧とトロフィーを左右に並べる */
-    .mahjong-stage #collect { overflow: hidden; gap: 6px; }
+    /* 挑戦おわりの画面の上に重ねて開くので、下が透けないように濃くする */
+    .mahjong-stage #collect { overflow: hidden; gap: 6px; background: rgba(4, 18, 10, .985); }
     .mahjong-stage #collect::before, .mahjong-stage #collect::after { display: none; }
     .mahjong-stage #collect .c-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px; }
     .mahjong-stage #collect .c-head h2 { font-size: min(26px, calc(var(--sh) * .07)); }
