@@ -107,6 +107,10 @@ body.site-haipai .hub-strip { flex: none; }
     .haipai-stage .tl.zero { opacity: .45; }
     .haipai-stage #sum-msg:empty, .haipai-stage #sum-total:empty { display: none; }
     .haipai-stage #sum-total { text-align: center; }
+    /* もう◯局は一覧を下まで見なくても押せるよう、右上に固定 */
+    .haipai-stage #s-ten { padding: 10px 16px; font-size: 15px; }
+    /* 狭い画面では「1000局の結果」がボタンに重なるので、題を左へ寄せる */
+    @container (max-width: 379px) { .haipai-stage #sum-title { text-align: left; margin-left: 2px; } }
     .haipai-stage #sum-list { display: flex; flex-direction: column; gap: 6px; max-width: 640px; margin: 0 auto; }
     .haipai-stage .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 6px solid var(--c); }
     .haipai-stage .row .nm { width: 4.6em; flex: none; font-weight: 900; font-size: 13px; color: var(--c); text-shadow: 0 0 6px rgba(0, 0, 0, .6); }
