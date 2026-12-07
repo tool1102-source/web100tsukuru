@@ -74,9 +74,12 @@ main { flex: 1; }
 .site-nav a:hover { background: var(--line-soft); color: var(--ink); }
 .site-nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
 .site-nav .nav-ext::after { content: " ↗"; font-size: .8em; color: var(--muted); }
-/* スマホでは note / X はページ内とフッターに任せ、メニューを1行に収める */
+/* スマホでは note / X はページ内とフッターに任せ、メニューを1行に並べる。
+   サイトが増えて画面に入りきらない分は、文字を折らずに横へすべらせて見る */
 @media (max-width: 640px) {
-    .site-nav { flex-wrap: nowrap; margin-left: -12px; }
+    .site-nav { flex-wrap: nowrap; margin-left: -12px; width: calc(100% + 32px); margin-right: -20px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .site-nav::-webkit-scrollbar { display: none; }
+    .site-nav a { flex: none; white-space: nowrap; }
     .site-nav .nav-ext { display: none; }
 }
 

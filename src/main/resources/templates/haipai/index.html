@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('配牌ガチャ', '引くたびに、本物と同じ配り方で親の配牌が配られる。手の形がそのままレア度。天和は約33万局に1回。十三不塔・七星無靠などのローカル役満も図鑑に集まる。', false)}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('haipai')}"></header>
+
+<!-- No.008：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す -->
+<main class="haipai-stage">
+    <h1 class="visually-hidden">配牌ガチャ</h1>
+    <canvas id="g3d"></canvas>
+    <div id="aura"></div>
+    <div id="touch"></div>
+    <div id="dim"></div>
+    <div id="frame"><i class="ft"></i><i class="fr"></i><i class="fb"></i><i class="fl"></i></div>
+    <div id="rays"><canvas class="r" width="1024" height="1024"></canvas></div>
+    <div id="confetti"></div>
+    <div id="flash"></div>
+
+    <div id="hud">
+        <div class="brand">配牌ガチャ</div>
+        <div class="stats"><span id="pulls">通算 0局</span><span id="best">最高 <b>—</b></span></div>
+        <div class="tools"><button id="b-dex" type="button">図鑑</button><button id="b-rates" type="button">確率</button><button id="b-mute" type="button">音あり</button></div>
+    </div>
+
+    <div id="home">
+        <div class="catch">引くたびに、本物と同じ配り方で親の配牌が配られる。<br>手の形がそのままレア度。天和は約33万局に1回。<br>十三不塔などのローカル役満も、配った時点でそろえば出る。</div>
+        <button id="b-one" class="pull" type="button">1局引く</button>
+        <button id="b-ten" class="pull" type="button">10局引く</button>
+        <button id="b-hun" class="pull" type="button">100局引く</button>
+        <button id="b-thou" class="pull" type="button">1000局引く</button>
+    </div>
+
+    <div id="hint"></div>
+    <div id="waits" hidden><div class="wt">この牌が来たら <b>天和</b></div><div class="wl"></div><div class="wn"></div></div>
+    <button id="b-skip" type="button" hidden>スキップ</button>
+    <div id="prog" hidden></div>
+    <div id="callout" hidden>ツモ</div>
+    <div id="banner" hidden><div class="tglow" hidden></div><div class="tier"></div><div class="sub"></div><div class="new" hidden>NEW</div></div>
+    <div id="dipper" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+    <div id="stepup" hidden></div>
+    <div id="cutin" hidden><div class="band"><div class="tx"></div></div></div>
+    <div id="yakumono" hidden><div class="st"><span>七</span></div></div>
+    <div id="reels" hidden><div class="rch">リーチ！</div><div class="rrow"><div class="rl">1</div><div class="rl">4</div><div class="rl">8</div></div></div>
+    <div id="shoots"></div>
+    <div id="push" hidden><div class="pl"></div><div class="pb">押せ！</div><div class="gauge"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div id="result" hidden>
+        <button class="again" id="r-one" type="button">もう1局</button>
+        <button class="ten" id="r-ten" type="button">10局引く</button>
+        <button class="hun" id="r-hun" type="button">100局引く</button>
+        <button class="thou" id="r-thou" type="button">1000局引く</button>
+        <button class="back" id="r-back" type="button">もどる</button>
+    </div>
+
+    <div id="summary" class="modal" hidden>
+        <h2 id="sum-title">10局の結果</h2>
+        <div id="sum-tally" hidden></div>
+        <p class="note" id="sum-msg"></p>
+        <div id="sum-list"></div>
+        <p class="note" id="sum-total"></p>
+        <div class="btns"><button class="mbtn ten" id="s-ten" type="button">もう10局</button><button class="mbtn back" id="s-back" type="button">もどる</button></div>
+    </div>
+    <div id="dex" class="modal" hidden>
+        <button class="mbtn back xclose" type="button" data-close>とじる</button>
+        <h2>図鑑</h2>
+        <div id="dex-grid"></div>
+        <p class="note" id="dex-note"></p>
+        <button class="mbtn back close" type="button" data-close>とじる</button>
+    </div>
+    <div id="rates" class="modal" hidden>
+        <button class="mbtn back xclose" type="button" data-close>とじる</button>
+        <h2>確率</h2>
+        <table class="rates" id="rates-table"></table>
+        <p class="note">・毎局136枚をまぜて山を積み、サイコロの目の所から親の14枚を取る。形を選んだり、作ったりはしない。<br>・出る割合は本物の親の配牌と同じ。同じ配り方で300万局配って数えた（天和だけは少なすぎて数えられないので、よく知られた約33万局に1回）。<br>・天井（何局引いたら必ず出る）や、10局引きの保証はない。<br>・九種九牌（么九牌が9種類以上）は、ほかの形（色）と重なって出る。図鑑にも入る。<br>・聴牌と天和のときは、最後にめくる1枚の前の13枚が聴牌になるよう、配られた14枚のうち最後にめくる牌を選ぶ（14枚は同じなので、出る割合は変わらない）。<br>・1000局は、聴牌より下の手はさっと流し、聴牌・天和・ローカル役満だけ止まる。<br>・ローカル役満（翠）は、配った14枚で決まるもの。バラバラ＝同じ色の数牌どうしが3つ以上はなれていて（となり・ひとつとびの搭子がない）、字牌は1枚ずつ。十三不塔は対子が1つだけ、十四不塔は対子もない、七星無靠は字牌7種類と色ちがいの147・258・369。割合は組み合わせの数から出した（十三不塔の約1万800局に1回は Wikipedia の値と同じ）。ローカルルールなので、点数はお店によって違う（ここでは役満の48,000点）。<br>・天和が出たら、天和をのぞいたときの役（平和・一盃口など）も図鑑に入る。<br>・サイコロの光は、出る形の予告。本当の形より低く光ることがあり、最後の1枚で上がる。</p>
+        <button class="mbtn back close" type="button" data-close>とじる</button>
+    </div>
+
+    <div id="blackout" hidden></div>
+
+</main>
+
+<script th:src="@{/js/haipai/engine.js}"></script>
+<script type="module" th:src="@{/js/haipai/game.js}"></script>
+</body>
+</html>

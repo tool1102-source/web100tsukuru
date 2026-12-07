@@ -1,0 +1,245 @@
+/* No.008「配牌ガチャ」：画面いっぱいのゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ）。
+   試作 C:\Claude\haipai-gacha から tools/to-web100.js で作ったもの。直すときは試作を直して流し直す */
+body.site-haipai { margin: 0; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #0d0a1f; overscroll-behavior: none; display: flex; flex-direction: column; color: #fff; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; --strip-bg: #0d0a1f; --strip-ink: #ffe9a8; }
+body.site-haipai .hub-strip { flex: none; }
+/* 枠：中の「画面に固定」の部品は、この枠の中に固定される（transform と container-type が基準を作る） */
+.haipai-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; transform: translateZ(0); container-type: size; line-height: normal; font-size: 16px; letter-spacing: normal; }
+/* web100 の共通の指定（全部の箱を border-box、見出しと段落の余白・行の高さ）は試作に無いので、枠の中ではブラウザの元の値に戻す。
+   ゲームの指定で決めている所は、ゲームの指定のほうが強いのでそのまま効く */
+.haipai-stage *, .haipai-stage *::before, .haipai-stage *::after { box-sizing: revert; }
+.haipai-stage :is(h2, h3, p) { margin: revert; line-height: revert; letter-spacing: revert; }
+    .haipai-stage { --c: #e9eef3; --font: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; }
+    .haipai-stage #g3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .haipai-stage #aura { position: fixed; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; transition: opacity .35s; }
+    .haipai-stage #flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
+    .haipai-stage #touch { position: fixed; inset: 0; }
+    .haipai-stage button { font-family: inherit; cursor: pointer; border: 0; -webkit-tap-highlight-color: transparent; }
+
+    .haipai-stage #hud { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px; pointer-events: none; }
+    .haipai-stage #hud .brand { flex: none; white-space: nowrap; font-weight: 900; font-size: 15px; letter-spacing: .04em; color: #ffe9a8; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); }
+    .haipai-stage #hud .stats { min-width: 0; white-space: nowrap; overflow: hidden; display: flex; flex-direction: column; font-size: 11px; line-height: 1.35; color: #d8d3ee; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+    .haipai-stage #hud .stats b { color: #ffd84d; }
+    .haipai-stage #hud .tools { flex: none; margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
+    .haipai-stage #hud .tools button { white-space: nowrap; background: rgba(20, 16, 44, .72); color: #fff; font-weight: 800; font-size: 12px; padding: 7px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); }
+
+    .haipai-stage #home { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; padding: 0 10px; }
+    .haipai-stage #home .pull { flex: 1 1 calc(50% - 8px); }
+    .haipai-stage .pull { flex: 1; max-width: 200px; padding: 14px 6px 12px; border-radius: 18px; color: #fff; font-weight: 900; font-size: 17px; white-space: nowrap; letter-spacing: .06em; box-shadow: 0 6px 0 rgba(0, 0, 0, .35), 0 0 24px rgba(255, 200, 80, .25); text-shadow: 0 2px 0 rgba(0, 0, 0, .3); position: relative; }
+    .haipai-stage .pull small { display: block; font-size: 11px; font-weight: 700; opacity: .9; letter-spacing: 0; margin-top: 2px; }
+    .haipai-stage .pull:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+    .haipai-stage #b-one { background: linear-gradient(180deg, #4f8dff, #2a55d6); }
+    .haipai-stage #b-ten { background: linear-gradient(180deg, #ffb13d, #e9661a); }
+    .haipai-stage #b-hun { background: linear-gradient(180deg, #d06bff, #8a2fd6); }
+    .haipai-stage #b-thou { background: linear-gradient(180deg, #ff5f95, #c21858); }
+    .haipai-stage #home .catch { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 14px; text-align: center; font-size: 13px; font-weight: 800; color: #f3ecff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); line-height: 1.6; }
+
+    .haipai-stage #hint { white-space: pre-line; line-height: 1.5; position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 22%); text-align: center; font-weight: 900; font-size: 16px; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .9); pointer-events: none; opacity: 0; transition: opacity .2s; }
+    .haipai-stage #waits { position: fixed; pointer-events: none; box-sizing: border-box; background: rgba(12, 9, 30, .84); border: 2px solid rgba(255, 216, 77, .8); border-radius: 16px; padding: 8px 14px 7px; text-align: center; box-shadow: 0 0 20px rgba(255, 196, 60, .35), 0 4px 12px rgba(0, 0, 0, .5); }
+    .haipai-stage #waits .wt { font-weight: 900; font-size: 16px; color: #fff; letter-spacing: .04em; white-space: nowrap; }
+    .haipai-stage #waits .wt b { color: #ff9be0; text-shadow: 0 0 8px rgba(255, 120, 210, .8); }
+    .haipai-stage #waits .wl { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; margin-top: 7px; }
+    .haipai-stage #waits .wi { display: flex; flex-direction: column; align-items: center; }
+    .haipai-stage #waits .wi span { font-size: 11px; font-weight: 800; color: #ffe9a8; margin-top: 1px; white-space: nowrap; }
+    .haipai-stage #waits .wn { font-size: 11px; font-weight: 700; color: #c9c2e8; margin-top: 4px; white-space: nowrap; }
+    .haipai-stage #hint.on { opacity: 1; animation: bob 1.1s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-5px); } }
+    .haipai-stage #prog { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 52px); text-align: center; font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); pointer-events: none; font-variant-numeric: tabular-nums; }
+    .haipai-stage #b-skip { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 50px); min-width: 128px; min-height: 50px; background: rgba(20, 16, 44, .82); color: #fff; font-weight: 900; font-size: 18px; letter-spacing: .08em; padding: 10px 22px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+    .haipai-stage #b-skip:active { transform: scale(.96); }
+
+    .haipai-stage #banner { position: fixed; left: 0; right: 0; top: 17%; text-align: center; pointer-events: none; }
+    .haipai-stage #banner .tier { font-weight: 900; font-size: min(22cqw, 120px, 21cqh); line-height: 1.05; letter-spacing: .04em; -webkit-text-stroke: 2px rgba(0, 0, 0, .35); paint-order: stroke fill; filter: drop-shadow(0 0 14px var(--c)) drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); color: var(--c); }
+    .haipai-stage #banner.small .tier { font-size: min(13cqw, 64px, 14cqh); }
+    .haipai-stage #banner .sub { white-space: pre-line; margin-top: 6px; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .95), 0 0 8px rgba(0, 0, 0, .8); padding: 0 12px; line-height: 1.5; }
+    .haipai-stage #banner .new { display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px; background: #ff3d6e; font-weight: 900; font-size: 13px; letter-spacing: .1em; box-shadow: 0 0 14px #ff3d6e; }
+    .haipai-stage #banner.stamp .tier { animation: stamp .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+    @keyframes stamp { 0% { transform: scale(2.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .haipai-stage #banner.rainbow .tier { background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dffb0, #5ec8ff, #b88bff, #ff6ad5, #ff5f6d); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; filter: drop-shadow(0 0 10px rgba(255, 255, 255, .9)) drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); animation: stamp .5s cubic-bezier(.2, 1.6, .4, 1) both, slide 1.6s linear infinite; }
+    @keyframes slide { to { background-position: 200% 0; } }
+    /* 天和：文字は大きく、上から叩きつける。下に役満の札・数え上がる点数・手の役・めずらしさ */
+    .haipai-stage #banner.tenhou { top: calc(env(safe-area-inset-top) + 9%); }
+    /* 流れる虹色の文字には影をかけない（毎こま描き直しになり重い）。光は動かない別の層に描いて後ろに置く */
+    .haipai-stage #banner.tenhou .tier { position: relative; font-size: min(31cqw, 170px, 22cqh); filter: none; animation: slam .75s cubic-bezier(.2, 1.5, .35, 1) both, slide 1.2s linear infinite; }
+    .haipai-stage #banner .tglow { position: absolute; left: 0; right: 0; top: 0; font-weight: 900; font-size: min(31cqw, 170px, 22cqh); line-height: 1.05; letter-spacing: .04em; color: #fff; opacity: .9; filter: blur(9px); text-shadow: 0 0 26px #ff7ad9, 0 0 50px #ffd84d; animation: slam .75s cubic-bezier(.2, 1.5, .35, 1) both; }
+    @keyframes slam { 0% { transform: scale(5) rotate(-8deg); opacity: 0; } 55% { transform: scale(.88) rotate(1deg); opacity: 1; } 75% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
+    .haipai-stage #banner.tenhou .sub { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; white-space: normal; }
+    .haipai-stage #banner .lb { display: inline-block; padding: 3px 16px; border-radius: 999px; background: linear-gradient(90deg, #ffe066, #ff9be0, #9fd8ff); color: #2a0d2a; font-weight: 900; font-size: 17px; letter-spacing: .12em; text-shadow: none; box-shadow: 0 0 18px rgba(255, 200, 140, .9); }
+    .haipai-stage #banner .pt { font-weight: 900; font-size: 48px; line-height: 1.1; color: #fff6cc; letter-spacing: .02em; font-variant-numeric: tabular-nums; text-shadow: 0 0 16px rgba(255, 205, 80, 1), 0 0 4px rgba(255, 160, 40, 1), 0 3px 0 rgba(0, 0, 0, .55); }
+    .haipai-stage #banner .pt small { font-size: 22px; margin-left: 3px; }
+    .haipai-stage #banner .ty { font-size: 14px; font-weight: 800; }
+    .haipai-stage #banner .rr { font-size: 12px; font-weight: 800; color: #ffe9a8; }
+    .haipai-stage #banner .lbrow { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .haipai-stage #banner .lbrow .nw { padding: 2px 10px; border-radius: 999px; background: #ff3d6e; font-weight: 900; font-size: 13px; letter-spacing: .1em; box-shadow: 0 0 14px #ff3d6e; text-shadow: none; }
+    .haipai-stage .pop { animation: pop .45s cubic-bezier(.2, 1.7, .4, 1) both; }
+    @keyframes pop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    /* 「ツモ」：最後の1枚の上に大きく */
+    .haipai-stage #callout { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 13%); text-align: center; pointer-events: none; font-weight: 900; font-size: min(34cqw, 190px, 26cqh); line-height: 1; color: #fff; -webkit-text-stroke: 3px rgba(120, 20, 90, .6); paint-order: stroke fill; text-shadow: 0 0 24px #ff9be0, 0 0 60px #ffffff, 0 6px 0 rgba(0, 0, 0, .5); animation: callout .9s cubic-bezier(.2, 1.6, .4, 1) both; }
+    @keyframes callout { 0% { transform: scale(3); opacity: 0; } 25% { transform: scale(.95); opacity: 1; } 75% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+    /* 光の筋（回る）・衝撃の輪・紙吹雪 */
+    .haipai-stage #rays { position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .9s; }
+    .haipai-stage #rays.on { opacity: 1; }
+    /* 光の筋は game.js で縁をぼかして描いた絵（CSS の円すいの色の変わり目はギザギザになる） */
+    .haipai-stage #rays .r { position: absolute; left: 50%; top: 27%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; animation: spin 26s linear infinite; will-change: transform; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .haipai-stage .ring { position: fixed; width: 56px; height: 56px; border-radius: 50%; border: 5px solid #fff; pointer-events: none; }
+    .haipai-stage #confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .haipai-stage #confetti i { position: absolute; top: 0; border-radius: 2px; }
+    @container (orientation: portrait) { .haipai-stage #result.low { bottom: calc(env(safe-area-inset-bottom) + 3%); } }
+
+    .haipai-stage #result { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 26%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 7px; padding: 0 8px; }
+    .haipai-stage #result button, .haipai-stage .mbtn { padding: 12px 16px; border-radius: 14px; font-weight: 900; font-size: 15px; color: #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); white-space: nowrap; }
+    .haipai-stage #result button { padding: 11px 11px; font-size: 14px; }
+    .haipai-stage .again { background: linear-gradient(180deg, #4f8dff, #2a55d6); }
+    .haipai-stage .ten { background: linear-gradient(180deg, #ffb13d, #e9661a); }
+    .haipai-stage .hun { background: linear-gradient(180deg, #d06bff, #8a2fd6); }
+    .haipai-stage .thou { background: linear-gradient(180deg, #ff5f95, #c21858); }
+    .haipai-stage .back { background: rgba(38, 32, 68, .92); border: 1px solid rgba(255, 255, 255, .3) !important; }
+
+    .haipai-stage .modal { position: fixed; inset: 0; background: #070514; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 14px) 12px 24px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    .haipai-stage .modal h2 { margin: 4px 0 10px; font-size: 18px; text-align: center; color: #ffe9a8; }
+    .haipai-stage .modal .close { display: block; margin: 16px auto 0; }
+    .haipai-stage .modal .xclose { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 10px); padding: 8px 14px; font-size: 13px; z-index: 2; }
+    .haipai-stage .modal .note { font-size: 12px; color: #c9c3e6; line-height: 1.6; margin: 8px 2px; }
+    .haipai-stage #sum-tally { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; max-width: 640px; margin: 0 auto 4px; }
+    .haipai-stage .tl { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 5px solid var(--c); font-size: 12px; }
+    .haipai-stage .tl span { color: var(--c); font-weight: 900; white-space: nowrap; }
+    .haipai-stage .tl b { white-space: nowrap; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .haipai-stage .tl.zero { opacity: .45; }
+    .haipai-stage #sum-msg:empty, .haipai-stage #sum-total:empty { display: none; }
+    .haipai-stage #sum-total { text-align: center; }
+    .haipai-stage #sum-list { display: flex; flex-direction: column; gap: 6px; max-width: 640px; margin: 0 auto; }
+    .haipai-stage .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 6px solid var(--c); }
+    .haipai-stage .row .nm { width: 4.6em; flex: none; font-weight: 900; font-size: 13px; color: var(--c); text-shadow: 0 0 6px rgba(0, 0, 0, .6); }
+    .haipai-stage .row canvas { flex: 1; min-width: 0; height: auto; }
+    .haipai-stage .row .nw { display: table; margin-top: 3px; font-size: 10px; font-weight: 900; color: #fff; background: #ff3d6e; border-radius: 6px; padding: 1px 5px; }
+    .haipai-stage .row.r5 { background: linear-gradient(90deg, rgba(255, 106, 213, .28), rgba(94, 200, 255, .22)); }
+    .haipai-stage .row.r4 { background: rgba(255, 197, 49, .16); }
+    .haipai-stage .btns { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+    .haipai-stage #dex-grid { display: flex; flex-direction: column; gap: 6px; max-width: 640px; margin: 0 auto; }
+    .haipai-stage .drow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 6px solid var(--c); min-height: 40px; }
+    .haipai-stage .drow .di { width: 5.8em; flex: none; }
+    .haipai-stage .drow .t { font-weight: 900; font-size: 13px; color: var(--c); }
+    .haipai-stage .drow .d { font-size: 10px; color: #d8d3ee; margin-top: 2px; line-height: 1.35; }
+    .haipai-stage .drow canvas { flex: 1; min-width: 0; height: auto; }
+    .haipai-stage .dsec { margin: 10px 2px 0; font-size: 12px; font-weight: 900; color: #cfc8ef; letter-spacing: .04em; }
+    .haipai-stage .dsec:first-child { margin-top: 0; }
+    .haipai-stage .drow.lock { border-left-color: rgba(255, 255, 255, .15); }
+    .haipai-stage .drow.lock .t { color: #8f8aa8; }
+    .haipai-stage .drow.lock .d { color: #8f8aa8; }
+    .haipai-stage table.rates { border-collapse: collapse; margin: 0 auto; font-size: 13px; }
+    .haipai-stage table.rates th, .haipai-stage table.rates td { padding: 7px 6px; white-space: nowrap; border-bottom: 1px solid rgba(255, 255, 255, .12); text-align: left; }
+    .haipai-stage table.rates td:first-child { font-weight: 900; color: var(--c); }
+    .haipai-stage table.rates td:last-child { white-space: normal; }
+    .haipai-stage table.rates .sm { font-size: 10px; font-weight: 700; color: #9ee8d3; margin-top: 1px; }
+    /* 七星無靠：パチンコの激アツ演出を全部のせる（プチュン・流れ星・ステップアップ・北斗七星・カットイン・役物・ボタン・数字・電飾） */
+    .haipai-stage #dim { position: fixed; inset: 0; background: rgba(4, 2, 12, .62); opacity: 0; transition: opacity .35s; pointer-events: none; }
+    .haipai-stage #dim.on { opacity: 1; }
+    .haipai-stage #frame { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; box-shadow: inset 0 0 26px rgba(255, 200, 90, .55); }
+    .haipai-stage #frame.on { opacity: 1; }
+    .haipai-stage #frame i { position: absolute; overflow: hidden; }
+    .haipai-stage #frame .ft, .haipai-stage #frame .fb { left: 0; right: 0; height: 8px; }
+    .haipai-stage #frame .ft { top: 0; }
+    .haipai-stage #frame .fb { bottom: 0; }
+    .haipai-stage #frame .fl, .haipai-stage #frame .fr { top: 0; bottom: 0; width: 8px; }
+    .haipai-stage #frame .fl { left: 0; }
+    .haipai-stage #frame .fr { right: 0; }
+    .haipai-stage #frame i::before { content: ""; position: absolute; will-change: transform; }
+    .haipai-stage #frame .ft::before, .haipai-stage #frame .fb::before { top: 0; bottom: 0; left: -60px; right: -60px; background: repeating-linear-gradient(90deg, #ff3d6e 0 12px, #fff 12px 15px, #ffd84d 15px 27px, #fff 27px 30px, #5ec8ff 30px 42px, #fff 42px 45px, #6dffb0 45px 57px, #fff 57px 60px); animation: chx .45s linear infinite; }
+    .haipai-stage #frame .fl::before, .haipai-stage #frame .fr::before { left: 0; right: 0; top: -60px; bottom: -60px; background: repeating-linear-gradient(180deg, #ff3d6e 0 12px, #fff 12px 15px, #ffd84d 15px 27px, #fff 27px 30px, #5ec8ff 30px 42px, #fff 42px 45px, #6dffb0 45px 57px, #fff 57px 60px); animation: chy .45s linear infinite; }
+    .haipai-stage #frame .fb::before, .haipai-stage #frame .fl::before { animation-direction: reverse; }
+    @keyframes chx { to { transform: translateX(60px); } }
+    @keyframes chy { to { transform: translateY(60px); } }
+    .haipai-stage #shoots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .haipai-stage #shoots .shoot { position: absolute; left: 0; top: 0; width: 190px; height: 3px; margin-top: -1.5px; transform-origin: 0 50%; border-radius: 3px; background: linear-gradient(90deg, transparent, rgba(255, 236, 190, .7) 70%, #fff); box-shadow: 0 0 8px rgba(255, 230, 160, .9); }
+    .haipai-stage #shoots .spark { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 20px #ffd84d; }
+    .haipai-stage #shoots .spark.big { width: auto; height: auto; margin: -17px 0 0 -14px; border-radius: 0; background: none; box-shadow: none; font-size: 30px; line-height: 1; color: #fff6b0; text-shadow: 0 0 10px #ffd84d, 0 0 20px #ff9be0; }
+    .haipai-stage #stepup { position: fixed; left: 0; right: 0; top: 28%; text-align: center; pointer-events: none; font-weight: 900; font-size: min(14cqw, 64px, 12cqh); letter-spacing: .04em; color: var(--c); -webkit-text-stroke: 2px rgba(0, 0, 0, .45); paint-order: stroke fill; text-shadow: 0 0 16px var(--c), 0 4px 0 rgba(0, 0, 0, .5); animation: pop .4s cubic-bezier(.2, 1.7, .4, 1) both; }
+    .haipai-stage #stepup.rb { background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dffb0, #5ec8ff, #b88bff, #ff6ad5); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none; }
+    .haipai-stage #dipper { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 84px); width: min(80cqw, 340px); height: calc(min(80cqw, 340px) * .42); margin-left: calc(min(80cqw, 340px) / -2); pointer-events: none; }
+    .haipai-stage #dipper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .haipai-stage #dipper line { stroke: rgba(255, 255, 255, .2); stroke-width: 2; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+    .haipai-stage #dipper line.on { stroke: #ffe9a8; stroke-dasharray: none; }
+    .haipai-stage #dipper b { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; line-height: 1; }
+    .haipai-stage #dipper b s { text-decoration: none; font-size: 30px; color: rgba(255, 255, 255, .24); }
+    .haipai-stage #dipper b em { font-style: normal; font-size: 12px; font-weight: 900; color: rgba(255, 255, 255, .4); margin-top: 1px; text-shadow: 0 1px 2px #000; }
+    .haipai-stage #dipper b.on s { color: #fff8c8; text-shadow: 0 0 8px #ffd84d, 0 0 18px #ff9be0; animation: starpop .5s cubic-bezier(.2, 1.8, .4, 1); }
+    .haipai-stage #dipper b.on em { color: #ffe9a8; }
+    .haipai-stage #dipper.full b.on s { animation: twinkle .55s ease-in-out infinite alternate; }
+    .haipai-stage #dipper b.gone { opacity: 0; transition: opacity .2s; }
+    .haipai-stage #dipper { transition: opacity .3s; }
+    .haipai-stage #dipper.faint { opacity: .18; }
+    @keyframes starpop { 0% { transform: scale(3); } 100% { transform: scale(1); } }
+    @keyframes twinkle { to { transform: scale(1.3); } }
+    .haipai-stage #cutin { position: fixed; left: 0; right: 0; top: 50%; height: 0; pointer-events: none; }
+    .haipai-stage #cutin .band { position: absolute; left: -10%; right: -10%; height: min(30cqh, 52cqw); top: calc(min(30cqh, 52cqw) / -2); display: flex; align-items: center; justify-content: center; }
+    .haipai-stage #cutin.red .band { background: repeating-linear-gradient(135deg, rgba(0, 0, 0, .18) 0 14px, transparent 14px 28px), linear-gradient(180deg, #ff2a2a, #b00018 60%, #ff2a2a); box-shadow: 0 0 40px #ff2a2a, inset 0 6px 0 #ffd84d, inset 0 -6px 0 #ffd84d; }
+    .haipai-stage #cutin.gold .band { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .28) 0 14px, transparent 14px 28px), linear-gradient(180deg, #fff3a8, #f0a800 55%, #fff3a8); box-shadow: 0 0 60px #ffd84d, inset 0 6px 0 #fff, inset 0 -6px 0 #fff; }
+    .haipai-stage #cutin .tx { font-weight: 900; font-style: italic; line-height: 1; white-space: nowrap; letter-spacing: .02em; color: #fff; -webkit-text-stroke: 4px #4a0008; paint-order: stroke fill; text-shadow: 0 6px 0 rgba(0, 0, 0, .45); }
+    .haipai-stage #cutin.red .tx { font-size: min(22cqh, 28cqw); }
+    .haipai-stage #cutin.gold .tx { font-size: min(20cqh, 22cqw); color: #e8002a; -webkit-text-stroke: 4px #fff; text-shadow: 0 0 22px #fff, 0 6px 0 rgba(120, 60, 0, .5); }
+    .haipai-stage #yakumono { position: fixed; left: 50%; top: 33%; width: min(58cqw, 40cqh); height: min(58cqw, 40cqh); margin: calc(min(58cqw, 40cqh) / -2) 0 0 calc(min(58cqw, 40cqh) / -2); pointer-events: none; }
+    .haipai-stage #yakumono::before { content: ""; position: absolute; inset: -22%; background: radial-gradient(circle, rgba(255, 230, 120, .75), transparent 62%); }
+    .haipai-stage #yakumono .st { position: absolute; inset: 0; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: radial-gradient(circle at 50% 45%, #fffbe0, #ffd84d 40%, #e08a00 75%, #8a4a00); display: flex; align-items: center; justify-content: center; }
+    .haipai-stage #yakumono .st span { font-weight: 900; font-size: min(17cqw, 12cqh); color: #c00828; margin-top: 10%; text-shadow: 0 2px 0 #fff6c0; }
+    .haipai-stage #yakumono.spin .st { animation: ystar 1.4s ease-in-out infinite alternate; }
+    @keyframes ystar { from { transform: rotate(-8deg); } to { transform: rotate(8deg) scale(1.05); } }
+    .haipai-stage #push { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: calc(env(safe-area-inset-bottom) + 14cqh); box-sizing: border-box; }
+    .haipai-stage #push .pl { font-weight: 900; font-size: 20px; color: #fff; text-shadow: 0 0 10px #ff3d6e, 0 2px 3px #000; margin-bottom: 10px; min-height: 1.2em; }
+    .haipai-stage #push .pb { width: min(42cqw, 170px, 30cqh); height: min(42cqw, 170px, 30cqh); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffa0a0, #e0102e 55%, #7a0010); border: 6px solid #fff; box-shadow: 0 0 0 6px #ffd84d, 0 0 40px #ff3d6e, 0 10px 0 #5a0010; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(11cqw, 44px, 8cqh); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, .4); animation: pbpulse .45s ease-in-out infinite alternate; }
+    .haipai-stage #push .pb.hit { animation: pbhit .14s ease-out; }
+    @keyframes pbpulse { to { transform: scale(1.07); } }
+    @keyframes pbhit { 0% { transform: scale(.86) translateY(6px); } 100% { transform: scale(1); } }
+    .haipai-stage #push .gauge { display: flex; gap: 5px; margin-top: 14px; }
+    .haipai-stage #push .gauge i { width: 24px; height: 12px; border-radius: 4px; background: rgba(255, 255, 255, .18); border: 1px solid rgba(255, 255, 255, .45); }
+    .haipai-stage #push .gauge i.on { background: linear-gradient(#fff6a8, #ffb300); box-shadow: 0 0 10px #ffd84d; }
+    .haipai-stage #reels { position: fixed; left: 0; right: 0; top: 36%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+    .haipai-stage #reels .rch { visibility: hidden; font-weight: 900; font-size: min(12cqw, 56px, 11cqh); line-height: 1.1; color: #ff3d6e; -webkit-text-stroke: 2px #fff; paint-order: stroke fill; text-shadow: 0 0 16px #ff3d6e; margin-bottom: 6px; }
+    .haipai-stage #reels .rch.on { visibility: visible; animation: pop .4s cubic-bezier(.2, 1.7, .4, 1) both; }
+    .haipai-stage #reels .rrow { display: flex; gap: min(3cqw, 14px); }
+    .haipai-stage #reels .rl { width: min(25cqw, 118px, 24cqh); height: min(33cqw, 156px, 32cqh); border-radius: 14px; box-sizing: border-box; background: linear-gradient(180deg, #0c0820, #2b1656 45%, #2b1656 55%, #0c0820); border: 4px solid #ffd84d; box-shadow: 0 0 22px rgba(255, 216, 77, .7), inset 0 0 22px rgba(0, 0, 0, .9); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(24cqw, 112px, 24cqh); color: #fff; text-shadow: 0 0 12px #ff9be0, 0 4px 0 rgba(0, 0, 0, .5); font-variant-numeric: tabular-nums; overflow: hidden; }
+    .haipai-stage #reels .rl.spin { color: rgba(255, 255, 255, .7); filter: blur(1.4px); }
+    .haipai-stage #reels .rl.stop { animation: thunk .28s cubic-bezier(.2, 1.6, .4, 1); }
+    @keyframes thunk { 0% { transform: translateY(-14%); } 100% { transform: none; } }
+    .haipai-stage #reels.win .rl { border-color: #fff; color: #fff6b0; text-shadow: 0 0 18px #ffd84d, 0 0 30px #ff6ad5, 0 4px 0 rgba(0, 0, 0, .5); animation: winrl .35s ease-in-out infinite alternate; }
+    @keyframes winrl { to { transform: scale(1.06); } }
+    .haipai-stage #blackout { position: fixed; inset: 0; background: #000; }
+    .haipai-stage #blackout::after { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: #fff; opacity: 0; }
+    .haipai-stage #blackout.off::after { animation: tvoff .3s ease-in both; }
+    @keyframes tvoff { 0% { opacity: .95; transform: scale(1, 1); } 55% { opacity: 1; transform: scale(1, .006); } 100% { opacity: 0; transform: scale(0, .006); } }
+    /* 「七・星・無・靠」：1文字ずつ叩きつけてから虹色に流す */
+    .haipai-stage #banner.seven { top: calc(env(safe-area-inset-top) + 9%); }
+    .haipai-stage #banner.seven .tier { position: relative; font-size: min(21cqw, 128px, 17cqh); filter: none; -webkit-text-stroke: 0; animation: none; white-space: nowrap; }
+    .haipai-stage #banner.seven .tier span { display: inline-block; color: #fff; -webkit-text-stroke: 3px rgba(90, 10, 60, .55); paint-order: stroke fill; text-shadow: 0 0 18px #ffd84d, 0 5px 0 rgba(0, 0, 0, .5); animation: slam .5s cubic-bezier(.2, 1.5, .35, 1) both; }
+    .haipai-stage #banner.seven.rb .tier span { background: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #6dffb0, #5ec8ff, #b88bff, #ff6ad5, #ff5f6d); background-size: 400% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; text-shadow: none; animation: slide 1.4s linear infinite; }
+    .haipai-stage #banner.seven.rb .tier span:nth-child(2) { animation-delay: -.35s; }
+    .haipai-stage #banner.seven.rb .tier span:nth-child(3) { animation-delay: -.7s; }
+    .haipai-stage #banner.seven.rb .tier span:nth-child(4) { animation-delay: -1.05s; }
+    .haipai-stage #banner.seven .tglow { font-size: min(21cqw, 128px, 17cqh); white-space: nowrap; text-shadow: 0 0 26px #ffd84d, 0 0 50px #6dffb0; animation: pop .5s ease-out both; }
+    .haipai-stage #banner.seven .sub { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; white-space: normal; }
+    /* 横長の電話：手牌が下の4分の1を使うので、ボタンと案内はその上に */
+    @container (orientation: landscape) and (max-height: 520px) {
+        .haipai-stage #banner { top: 11%; }
+        .haipai-stage #banner .sub { margin-top: 2px; font-size: 14px; }
+        .haipai-stage #banner .new { margin-top: 4px; }
+        .haipai-stage #banner.tenhou { top: calc(env(safe-area-inset-top) + 3%); }
+        .haipai-stage #banner.tenhou .tier, .haipai-stage #banner .tglow { font-size: min(20cqh, 84px); }
+        .haipai-stage #banner .lb { font-size: 14px; padding: 2px 12px; }
+        .haipai-stage #banner .pt { font-size: 34px; }
+        .haipai-stage #banner .pt small { font-size: 17px; }
+        .haipai-stage #banner .ty, .haipai-stage #banner .rr { font-size: 12px; }
+        .haipai-stage #callout { top: 1%; font-size: 21cqh; }
+        .haipai-stage #banner.seven { top: calc(env(safe-area-inset-top) + 3%); }
+        .haipai-stage #banner.seven .tier, .haipai-stage #banner.seven .tglow { font-size: min(17cqh, 72px); }
+        .haipai-stage #dipper { left: 12px; margin-left: 0; top: calc(env(safe-area-inset-top) + 44px); width: min(28cqw, 215px); height: calc(min(28cqw, 215px) * .42); }
+        .haipai-stage #stepup { top: 16%; }
+        .haipai-stage #yakumono { top: 26%; }
+        .haipai-stage #push { padding-bottom: calc(env(safe-area-inset-bottom) + 5cqh); }
+        .haipai-stage #push .pl { margin-bottom: 4px; font-size: 16px; }
+        .haipai-stage #push .gauge { margin-top: 8px; }
+        .haipai-stage #reels { top: 18%; }
+        .haipai-stage #result { bottom: calc(env(safe-area-inset-bottom) + 30%); }
+        .haipai-stage #hint { bottom: calc(env(safe-area-inset-bottom) + 30%); }
+    }
+    .haipai-stage [hidden] { display: none !important; }
+
+.haipai-stage { font-family: var(--font); }

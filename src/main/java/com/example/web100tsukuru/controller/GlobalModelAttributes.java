@@ -28,7 +28,7 @@ public class GlobalModelAttributes {
 
     /**
      * いまどのサイトにいるか（見出し・色・書体をサイトごとに変えるため）。
-     * hub = webサイト100個作る人のトップなど、fiction = No.002、vote = No.003、auction = No.004、clacker = No.005、ageha = No.006、mahjong = No.007。
+     * hub = webサイト100個作る人のトップなど、fiction = No.002、vote = No.003、auction = No.004、clacker = No.005、ageha = No.006、mahjong = No.007、haipai = No.008。
      * エラー画面では、もともと開こうとしたページのサイトに合わせる。
      */
     @ModelAttribute("site")
@@ -59,6 +59,9 @@ public class GlobalModelAttributes {
         }
         if (path.equals("/mahjong") || path.startsWith("/mahjong/")) {
             return "mahjong";
+        }
+        if (path.equals("/haipai") || path.startsWith("/haipai/")) {
+            return "haipai";
         }
         return "hub";
     }

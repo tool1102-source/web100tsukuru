@@ -48,20 +48,20 @@ class SitePagesTests {
                 .andExpect(content().string(containsString("href=\"/tools/\"")))
                 .andExpect(content().string(not(containsString("convertertools.jp"))))
                 .andExpect(content().string(containsString("href=\"/fiction\"")))
-                .andExpect(content().string(containsString("<strong>007</strong><span>/ 100</span>")))
-                .andExpect(content().string(containsString("のこり <b>93</b> 個")))
+                .andExpect(content().string(containsString("<strong>008</strong><span>/ 100</span>")))
+                .andExpect(content().string(containsString("のこり <b>92</b> 個")))
                 .andExpect(content().string(containsString("<meta name=\"viewport\"")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/\">")))
                 .andExpect(content().string(containsString("og:title")))
                 .andExpect(content().string(containsString("adsbygoogle")))
                 .andReturn().getResponse().getContentAsString();
 
-        // 100マス：作った7つはリンク、次の 008 に印、残りは空
-        assertThat(html.split("class=\"tile\\s*tile-done\"", -1).length - 1).isEqualTo(7);
+        // 100マス：作った8つはリンク、次の 009 に印、残りは空
+        assertThat(html.split("class=\"tile\\s*tile-done\"", -1).length - 1).isEqualTo(8);
         assertThat(html.split("class=\"tile\\s*tile-next\"", -1).length - 1).isEqualTo(1);
-        assertThat(html.split("class=\"tile\\s*tile-empty\"", -1).length - 1).isEqualTo(92);
-        assertThat(html).containsPattern("tile-next\">\\s*<span title=\"次に作るサイト\">008</span>");
-        assertThat(html).contains("href=\"/vote\"", "href=\"/auction\"", "href=\"/clacker\"", "/img/sites/005.jpg", "href=\"/ageha\"", "/img/sites/006.jpg", "href=\"/mahjong\"", "/img/sites/007.jpg");
+        assertThat(html.split("class=\"tile\\s*tile-empty\"", -1).length - 1).isEqualTo(91);
+        assertThat(html).containsPattern("tile-next\">\\s*<span title=\"次に作るサイト\">009</span>");
+        assertThat(html).contains("href=\"/vote\"", "href=\"/auction\"", "href=\"/clacker\"", "/img/sites/005.jpg", "href=\"/ageha\"", "/img/sites/006.jpg", "href=\"/mahjong\"", "/img/sites/007.jpg", "href=\"/haipai\"", "/img/sites/008.jpg");
     }
 
     @Test
@@ -213,7 +213,7 @@ class SitePagesTests {
                 .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
                 .andExpect(content().string(containsString("No.003 / 100")));
         // X などで共有したときの画像は、サイトごとに分かれ、大きいカードで出す
-        for (String[] page : new String[][]{{"/", "hub"}, {"/fiction", "fiction"}, {"/vote", "vote"}, {"/vote/terms", "vote"}, {"/auction", "auction"}, {"/clacker", "clacker"}, {"/ageha", "ageha"}, {"/mahjong", "mahjong"}}) {
+        for (String[] page : new String[][]{{"/", "hub"}, {"/fiction", "fiction"}, {"/vote", "vote"}, {"/vote/terms", "vote"}, {"/auction", "auction"}, {"/clacker", "clacker"}, {"/ageha", "ageha"}, {"/mahjong", "mahjong"}, {"/haipai", "haipai"}}) {
             mvc.perform(get(page[0]))
                     .andExpect(content().string(containsString(
                             "<meta property=\"og:image\" content=\"https://web100tsukuru.com/img/og/" + page[1] + ".jpg\">")))
@@ -224,6 +224,7 @@ class SitePagesTests {
         mvc.perform(get("/img/og/clacker.jpg")).andExpect(status().isOk());
         mvc.perform(get("/img/og/ageha.jpg")).andExpect(status().isOk());
         mvc.perform(get("/img/og/mahjong.jpg")).andExpect(status().isOk());
+        mvc.perform(get("/img/og/haipai.jpg")).andExpect(status().isOk());
         // エラー画面は、もともと開こうとしたページのサイトに合わせる（MockMvc はエラー画面を描かないので、判定だけ確かめる）
         assertThat(GlobalModelAttributes.siteOf("/fiction/99999")).isEqualTo("fiction");
         assertThat(GlobalModelAttributes.siteOf("/vote/1/report")).isEqualTo("vote");
@@ -294,6 +295,34 @@ class SitePagesTests {
         mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/mahjong</loc>")));
         assertThat(GlobalModelAttributes.siteOf("/mahjong")).isEqualTo("mahjong");
         assertThat(GlobalModelAttributes.siteOf("/mahjongx")).isEqualTo("hub");
+    }
+
+    @Test
+    void 配牌ガチャは画面いっぱいで_トップへ戻る帯があり_広告は載せない() throws Exception {
+        mvc.perform(get("/haipai"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"site-haipai\"")))
+                .andExpect(content().string(containsString("No.008 / 100")))
+                .andExpect(content().string(containsString("<title>配牌ガチャ</title>")))
+                .andExpect(content().string(containsString("<canvas id=\"g3d\"")))
+                .andExpect(content().string(containsString("<main class=\"haipai-stage\">")))
+                .andExpect(content().string(containsString("/css/haipai")))
+                .andExpect(content().string(matchesPattern("(?s).*/js/haipai/engine-[0-9a-f]{32}\\.js.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<script type=\"module\" src=\"/js/haipai/game-[0-9a-f]{32}\\.js\">.*")))
+                .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/haipai\">")))
+                .andExpect(content().string(not(containsString("adsbygoogle"))))
+                .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
+                .andExpect(content().string(not(containsString("class=\"site-header\""))));
+        // game.js は同じ所の vendor/ から three.js と cannon-es を読む（版の印の無い名前のまま）
+        mvc.perform(get("/js/haipai/game.js")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("from './vendor/three.module.js'")));
+        mvc.perform(get("/js/haipai/engine.js")).andExpect(status().isOk());
+        mvc.perform(get("/js/haipai/vendor/three.module.js")).andExpect(status().isOk());
+        mvc.perform(get("/js/haipai/vendor/three.core.js")).andExpect(status().isOk());
+        mvc.perform(get("/js/haipai/vendor/cannon-es.js")).andExpect(status().isOk());
+        mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/haipai</loc>")));
+        assertThat(GlobalModelAttributes.siteOf("/haipai")).isEqualTo("haipai");
+        assertThat(GlobalModelAttributes.siteOf("/haipaix")).isEqualTo("hub");
     }
 
     @Test
