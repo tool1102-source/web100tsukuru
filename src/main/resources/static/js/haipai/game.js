@@ -2530,6 +2530,27 @@ function showRates() {
 }
 
 // ------------------------------------------------------------ 指の操作
+// スキップなどを速く2回タップしても、iPhone で画面が拡大しないようにする。
+// 2回目に指を離す処理を止めると拡大は起きない（WebKit はダブルタップ拡大を touchend の結果待ちにしている）。
+// ただし止めたタップの「押した」も出なくなるので、指の下の物を自分で押す。指を動かした操作（一覧のスクロールなど）は触らない。
+let tapEndAt = -1e9, tapFrom = null;
+document.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    tapFrom = e.touches.length === 1 ? {x: t.clientX, y: t.clientY} : null;
+}, {passive: true});
+document.addEventListener('touchend', e => {
+    const t = e.changedTouches[0];
+    const from = tapFrom;
+    tapFrom = null;
+    if (e.touches.length || e.changedTouches.length !== 1 || !from || Math.hypot(t.clientX - from.x, t.clientY - from.y) > 12) { tapEndAt = -1e9; return; }
+    const now = performance.now();
+    const quick = now - tapEndAt < 450;
+    tapEndAt = now;
+    if (!quick || !e.cancelable) return;
+    e.preventDefault();
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && !el.closest('input, textarea, select, [contenteditable]')) el.click();
+}, {passive: false});
 $('touch').addEventListener('pointerdown', e => {
     audio();
     if (S.squeeze) {
