@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('配牌ガチャ', '引くたびに、本物と同じ配り方で親の配牌が配られる。手の形がそのままレア度。天和は約33万局に1回。十三不塔・七星無靠などのローカル役満も図鑑に集まる。', false)}"></head>
+<head th:replace="~{fragments/layout :: head('配牌ガチャ', '麻雀の配牌を、ひたすら引くだけのガチャ。配り方は本物と同じなので、天和は33万局に1回くらいしか出ない。天井なし。', false)}"></head>
 <body th:class="'site-' + ${site ?: 'hub'}">
 <header th:replace="~{fragments/layout :: header('haipai')}"></header>
 
@@ -23,7 +23,7 @@
     </div>
 
     <div id="home">
-        <div class="catch">引くたびに、本物と同じ配り方で親の配牌が配られる。<br>手の形がそのままレア度。天和は約33万局に1回。<br>十三不塔などのローカル役満も、配った時点でそろえば出る。</div>
+        <div class="catch">天和が出るまで、配牌を引き続けよう。<br>配り方は本物と同じ。天和は33万局に1回くらい。</div>
         <button id="b-one" class="pull" type="button">1局引く</button>
         <button id="b-ten" class="pull" type="button">10局引く</button>
         <button id="b-hun" class="pull" type="button">100局引く</button>
