@@ -1,9 +1,9 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の view.js を tools/to-web100.js で写したもの
 // 絵：競技場・人・カメラ・芝の切れはし。ゲームの状態（core.js）を受け取って描くだけ
 import * as THREE from './vendor/three.module.js';
-import {Crew, dress, HIP, FACE, NP} from './people.js?v=a6768dc421';
-import * as Q from './poses.js?v=a6768dc421';
-import {buildStadium} from './stadium.js?v=a6768dc421';
+import {Crew, dress, HIP, FACE, NP} from './people.js?v=8aa87d76e7';
+import * as Q from './poses.js?v=8aa87d76e7';
+import {buildStadium} from './stadium.js?v=8aa87d76e7';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = u => u * u * (3 - 2 * u);
 const TAU = Math.PI * 2;
@@ -202,7 +202,8 @@ export function createView(canvas) {
     function cardAt(a, on) { cardMesh.visible = on; cardMesh.position.set(a.x + Math.cos(vis.meYaw) * 0.28, a.y + 1.36, a.z - Math.sin(vis.meYaw) * 0.28); cardMesh.rotation.y = vis.meYaw; }
 
     function camera(g, s, rdt) {
-        const p = g.p; let k = 5; field.near.visible = !(s.mode === 'crush' || s.mode === 'stop');
+        const p = g.p; let k = 5; const low = s.mode === 'crush' || s.mode === 'stop'; field.near.visible = !low;
+        for (const q of field.props) q.o.visible = !(low && q.z1 > p.z - 0.3 && q.z0 < p.z + 9 && Math.abs(q.x - p.x) < q.hw + 3.2); // カメラと山の間にある旗やゴール
         if (s.mode === 'ready' || (s.mode === 'shot' && s.net < 0.12)) { // ゴールの裏から、低く
             const wide = cam.aspect > 1; tp.set(wide ? -1.2 : -0.7, 1.75, 5.0); tl.set(wide ? 0.4 : 0.15, wide ? 1.35 : 1.75, -9); k = 30;
             if (s.mode === 'ready') { tp.x += Math.sin(s.now * 0.6) * 0.25; }

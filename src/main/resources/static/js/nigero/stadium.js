@@ -1,7 +1,7 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の stadium.js を tools/to-web100.js で写したもの
 // 競技場：芝・線・ゴールの網・看板・観客・照明
 import * as THREE from './vendor/three.module.js';
-import {toonRamp} from './people.js?v=a6768dc421';
+import {toonRamp} from './people.js?v=8aa87d76e7';
 
 export const FAR = -57, SIDE = 22; // 奥のゴールライン、タッチライン
 const ADS = [['牛乳', '#fff', '#1666c5'], ['ねじ', '#222', '#ffd23f'], ['ふとん', '#fff', '#d8435f'], ['電球', '#222', '#ffffff'], ['みそ', '#fff', '#8a4b20'], ['畳', '#fff', '#2f8f4e'], ['やかん', '#fff', '#2b2f3a']];
@@ -107,7 +107,7 @@ export function buildStadium(scene) {
     // ---- ゴール（枠と網）
     const white = new THREE.MeshToonMaterial({color: 0xffffff, gradientMap: ramp});
     const netTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 4.4; x.strokeRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })();
-    const nets = [];
+    const nets = [], props = []; // props：山を手前から写すとき、じゃまになったら消す物
     const goal = (z, s) => {
         const G = new THREE.Group(); G.position.z = z; G.rotation.y = s > 0 ? 0 : Math.PI;
         const bar = (len, x, y, zz, rx, rz) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, len, 8), white); m.position.set(x, y, zz); m.rotation.set(rx, 0, rz); m.castShadow = true; G.add(m); };
@@ -116,16 +116,16 @@ export function buildStadium(scene) {
         const back = net(7.32, 2.6, 28, 10, 0, 1.3, 2.2, 0, 0);
         net(7.32, 2.2, 1, 1, 0, 2.6, 1.1, -Math.PI / 2, 0); net(2.2, 2.6, 1, 1, -3.66, 1.3, 1.1, 0, Math.PI / 2); net(2.2, 2.6, 1, 1, 3.66, 1.3, 1.1, 0, Math.PI / 2);
         if (s > 0) nets.push({m: back, rest: back.geometry.attributes.position.array.slice(), amp: 0, v: 0, x: 0, y: 0});
-        scene.add(G);
+        scene.add(G); props.push({o: G, x: 0, hw: 3.66, z0: Math.min(z, z + s * 2.2), z1: Math.max(z, z + s * 2.2)});
     };
     goal(0, 1); goal(FAR, -1);
     // ---- コーナーの旗・ベンチ
     const red = new THREE.MeshToonMaterial({color: 0xffd23f, gradientMap: ramp, side: THREE.DoubleSide}), flags = [];
-    for (const x of [-SIDE, SIDE]) for (const z of [0, FAR]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 6), white); p.position.set(x, 0.8, z); scene.add(p); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.38), red); f.position.set(x + 0.28, 1.4, z); scene.add(f); flags.push(f); }
+    for (const x of [-SIDE, SIDE]) for (const z of [0, FAR]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 6), white); const G = new THREE.Group(); p.position.set(x, 0.8, z); G.add(p); scene.add(G); props.push({o: G, x, hw: 0.5, z0: z, z1: z}); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.38), red); f.position.set(x + 0.28, 1.4, z); G.add(f); flags.push(f); }
     const roof = new THREE.MeshToonMaterial({color: 0xff7a3f, gradientMap: ramp}), seat = new THREE.MeshToonMaterial({color: 0x2f3a55, gradientMap: ramp});
     { const r = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 9), roof); r.position.set(-27.5, 2.35, -25); r.rotation.z = -0.12; scene.add(r); const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.3, 9), seat); b.position.set(-27.9, 1.15, -25); scene.add(b); }
     return {
-        time, near,
+        time, near, props,
         goalAds(on) { for (const m of ads) { const r = m.map.repeat.x; const o = m.map; m.map = tex[on ? 1 : 0].clone(); m.map.repeat.set(r, 1); m.needsUpdate = true; o.dispose(); } this.scroll = on; },
         hitNet(x, y, v) { const n = nets[0]; n.x = x; n.y = y; n.v = v; },
         update(dt, t) {
