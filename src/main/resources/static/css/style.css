@@ -70,7 +70,7 @@ main { flex: 1; }
 .logo:hover .logo-mark { background: var(--accent); color: var(--accent-ink); }
 .logo-text { font-size: .95rem; }
 .site-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-.site-nav a { text-decoration: none; font-size: .9rem; padding: 6px 12px; border-radius: 999px; color: var(--ink-2); }
+.site-nav a { text-decoration: none; font-size: .9rem; padding: 6px 10px; border-radius: 999px; color: var(--ink-2); }
 .site-nav a:hover { background: var(--line-soft); color: var(--ink); }
 .site-nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
 .site-nav .nav-ext::after { content: " ↗"; font-size: .8em; color: var(--muted); }

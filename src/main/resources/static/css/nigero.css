@@ -1,0 +1,74 @@
+/* No.009「ゴールを決めたら逃げろ」：画面いっぱいのゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ）。
+   試作 C:\Claude\goal-nige から tools/to-web100.js で作ったもの。直すときは試作を直して流し直す */
+body.site-nigero { margin: 0; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #14204a; overscroll-behavior: none; display: flex; flex-direction: column; color: #fff; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: none; --strip-bg: #c40f16; --strip-ink: #ffffff; }
+body.site-nigero .hub-strip { flex: none; }
+/* 枠：中の「画面に固定」の部品は、この枠の中に固定される（transform と container-type が基準を作る） */
+.nigero-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; transform: translateZ(0); container-type: size; line-height: normal; font-size: 16px; letter-spacing: normal; font-family: var(--font); }
+/* web100 の共通の指定（全部の箱を border-box、見出しと段落の余白・行の高さ）は試作に無いので、枠の中ではブラウザの元の値に戻す */
+.nigero-stage *, .nigero-stage *::before, .nigero-stage *::after { box-sizing: revert; }
+.nigero-stage :is(h1, h2, h3, p) { line-height: normal; letter-spacing: normal; }
+    .nigero-stage { --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif; }
+    /* 下の空き：X のアプリの中で開くと、下から60ほどに X のボタンが重なるので、スマホではその上に置く */
+    .nigero-stage { --foot: 10px; }
+    @media (pointer: coarse) { .nigero-stage { --foot: 62px; } }
+    .nigero-stage canvas { display: block; }
+    .nigero-stage #g3d, .nigero-stage #fx, .nigero-stage #touch { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .nigero-stage #fx { pointer-events: none; }
+    .nigero-stage [hidden] { display: none !important; }
+    .nigero-stage button { font-family: inherit; cursor: pointer; border: 0; }
+    .nigero-stage .big { font-weight: 900; paint-order: stroke fill; -webkit-text-stroke: 8px #1a1206; }
+
+    .nigero-stage #hud { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 10px); text-align: center; pointer-events: none; transition: opacity .25s; }
+    .nigero-stage #hud .time { font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .nigero-stage #hud .time small { font-size: 26px; margin-left: 2px; }
+    .nigero-stage #hud .count { margin-top: 2px; font-size: 19px; -webkit-text-stroke-width: 5px; }
+    .nigero-stage #hud .count b { color: #ffe14a; font-size: 25px; }
+    .nigero-stage #chain { display: inline-block; vertical-align: 14%; margin-left: 7px; padding: 1px 8px 2px; border-radius: 9px; background: #ff5a1f; font-size: 19px; font-weight: 900; line-height: 1.25; } .nigero-stage #chain[hidden] { display: none; } .nigero-stage #chain.up { animation: up .25s ease-out; }
+    .nigero-stage #hud .time.up { animation: up .2s ease-out; }
+    @keyframes up { from { transform: scale(1.22); color: #ffe14a; } }
+    .nigero-stage #moves { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + var(--foot)); width: min(calc(100% - 20px), 420px); display: flex; gap: 7px; pointer-events: none; transition: opacity .2s; }
+    .nigero-stage #moves.off { opacity: .28; }
+    .nigero-stage #moves div { flex: 1; display: grid; justify-items: center; gap: 1px; padding: 6px 2px 7px; border-radius: 12px; background: rgba(10, 16, 40, .62); border: 2px solid rgba(255, 255, 255, .28); line-height: 1.2; }
+    .nigero-stage #moves i { font-style: normal; font-weight: 800; font-size: 11.5px; color: #ffe14a; white-space: nowrap; } .nigero-stage #moves b { font-size: 15px; font-weight: 900; } .nigero-stage #moves u { text-decoration: none; font-size: 12px; font-weight: 800; opacity: .85; }
+    .nigero-stage #moves .now { border-color: #ffe14a; animation: now .7s ease-in-out infinite alternate; }
+    @keyframes now { from { box-shadow: 0 0 0 0 rgba(255, 225, 74, .9); } to { box-shadow: 0 0 0 5px rgba(255, 225, 74, .45); } }
+    .nigero-stage #moves .half { opacity: .5; } .nigero-stage #moves .on { background: #ff5a1f; border-color: #fff; opacity: 1; }
+    .nigero-stage #notice { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 118px); transform: translate(-50%, 0); white-space: nowrap; background: #ff5a1f; color: #fff; font-weight: 900; font-size: 19px; padding: 8px 20px; border-radius: 6px; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); pointer-events: none; animation: in .28s cubic-bezier(.2, 1.4, .4, 1) both; }
+    @keyframes in { from { transform: translate(-130%, 0); opacity: 0; } }
+
+    .nigero-stage #title { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 7cqh); text-align: center; pointer-events: none; }
+    .nigero-stage #title h1 { margin: 0; font-size: min(11.4cqw, 11cqh, 76px); line-height: 1.14; letter-spacing: .01em; -webkit-text-stroke-width: 11px; white-space: nowrap; }
+    .nigero-stage #title h1 em { font-style: normal; color: #ffe14a; font-size: 1.7em; }
+    .nigero-stage #title p { margin: 10px 0 0; font-size: 17px; -webkit-text-stroke-width: 5px; }
+    .nigero-stage #tap { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 13cqh); text-align: center; pointer-events: none; font-size: 30px; animation: bob .9s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-9px) scale(1.03); } }
+    .nigero-stage #goal { position: fixed; left: 0; right: 0; top: 20%; text-align: center; pointer-events: none; font-size: min(23cqw, 190px); color: #ffe14a; -webkit-text-stroke-width: 16px; animation: goal .5s cubic-bezier(.2, 1.7, .4, 1) both; white-space: nowrap; }
+    @keyframes goal { from { transform: scale(.2) rotate(-8deg); opacity: 0; } }
+    .nigero-stage #heap { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 9cqh); text-align: center; pointer-events: none; font-size: min(30cqw, 150px); line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke-width: 14px; }
+    @container (min-aspect-ratio: 1/1) { .nigero-stage #heap { right: 52%; top: 30cqh; } }
+    .nigero-stage #heap small { font-size: .42em; margin-left: .04em; }
+    .nigero-stage #heap.pop b { animation: pop .16s ease-out; } .nigero-stage #heap b { display: inline-block; }
+    @keyframes pop { from { transform: scale(1.35); } }
+    .nigero-stage #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+    .nigero-stage #mute { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 10px); width: 42px; height: 42px; border-radius: 50%; background: rgba(10, 16, 40, .55); color: #fff; font-size: 19px; padding: 0; }
+
+    .nigero-stage #over { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + var(--foot) + 2px); box-sizing: border-box; background: rgba(8, 12, 30, .72); }
+    .nigero-stage #paper { width: auto; height: auto; max-width: min(100%, 600px); max-height: calc(100% - 126px); min-height: 0; -webkit-touch-callout: default; box-shadow: 0 14px 40px rgba(0, 0, 0, .55); transform: rotate(-1.2deg); }
+    .nigero-stage #over.go #paper { animation: paper .5s cubic-bezier(.2, .9, .3, 1.12) both; }
+    @keyframes paper { from { transform: rotate(-740deg) scale(.05); } }
+    .nigero-stage #over .best { font-weight: 900; font-size: 16px; height: 20px; } .nigero-stage #over .best b { color: #ffe14a; }
+    .nigero-stage #over .row { display: flex; gap: 9px; width: min(100%, 430px); }
+    .nigero-stage #over button { flex: 1; border-radius: 14px; font-weight: 900; font-size: 15px; padding: 15px 4px; white-space: nowrap; background: #fff; color: #14204a; }
+    .nigero-stage #over #again { flex: 1.7; background: #ffe14a; color: #1a1206; font-size: 20px; }
+    .nigero-stage #over button:active { transform: scale(.97); }
+    /* 横長の低い画面：左に新聞、右にボタン */
+    @container (min-aspect-ratio: 1/1) and (max-height: 520px) {
+        .nigero-stage #over { display: grid; grid-template: 1fr auto auto 1fr / auto auto; justify-content: center; gap: 0 34px; padding-bottom: 12px; }
+        .nigero-stage #paper { grid-row: 1 / -1; align-self: center; max-height: calc(100cqh - 26px); }
+        .nigero-stage #over .best { grid-area: 2 / 2; text-align: center; margin-bottom: 12px; }
+        .nigero-stage #over .row { grid-area: 3 / 2; flex-direction: column; width: 220px; }
+        .nigero-stage #over button { flex: none; padding: 13px 4px; }
+    }
+    .nigero-stage #fail { position: fixed; inset: 0; display: grid; place-content: center; padding: 30px; text-align: center; font-weight: 700; }
+    @media (prefers-reduced-motion: reduce) { .nigero-stage #over.go #paper, .nigero-stage #goal, .nigero-stage #tap, .nigero-stage #notice { animation: none; } }
+
