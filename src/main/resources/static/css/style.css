@@ -232,6 +232,11 @@ main { flex: 1; }
 .admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-tabs a { text-decoration: none; font-size: .88rem; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
 .admin-tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+/* 遊ばれた数の表（横に長いので、表だけを横に動かせるようにする） */
+.admin-table { overflow-x: auto; margin-bottom: 34px; }
+.admin-table table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.admin-table th, .admin-table td { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; font-size: .9rem; }
+.admin-table th:first-child { text-align: left; }
 
 /* ---------- 共通の小物 ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

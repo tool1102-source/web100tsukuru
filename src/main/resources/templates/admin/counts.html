@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('遊ばれた数 | webサイト100個作る人のwebサイト', '管理画面です。', true)}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('admin')}"></header>
+
+<main>
+    <div class="wrap">
+        <section class="page-head">
+            <p class="eyebrow">admin</p>
+            <h1>遊ばれた数</h1>
+            <nav class="admin-tabs" aria-label="管理画面の切り替え">
+                <a th:href="@{/admin}">フィクションブログ</a>
+                <a th:href="@{/admin/vote}">ちいさな投票所</a>
+                <a th:href="@{/admin/auction}">らくがきオークション</a>
+                <a th:href="@{/admin/counts}" aria-current="page">遊ばれた数</a>
+            </nav>
+            <p class="lead">直近30日分です。自分で遊んだ分も入ります（ページの最後に ?test=1 を付けて開くと数えません）。</p>
+        </section>
+
+        <section th:each="s : ${tables}">
+            <h2 th:text="${s.name}">ゲームの名前</h2>
+            <p class="empty" th:if="${s.days.empty}">まだ数えたものがありません。</p>
+            <div class="admin-table" th:unless="${s.days.empty}">
+                <table>
+                    <thead><tr><th scope="col">日</th><th scope="col" th:each="e : ${events}" th:text="${e}">できごと</th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${s.days}">
+                        <th scope="row" th:text="${#temporals.format(d.day, 'M/d')}">12/24</th>
+                        <td th:each="n : ${d.totals}" th:text="${#numbers.formatInteger(n, 1, 'COMMA')}">0</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

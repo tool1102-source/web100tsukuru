@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('ゴールを決めたら逃げろ', 'ゴールを決めたあと、抱きつきにくる仲間を振り払って走り回るゲーム。逃げながらヒザスラ、スー、ゆりかごを決めると高得点。', false)}"></head>
+<head th:replace="~{fragments/layout :: head(${title}, ${description}, ${rival != null})}"></head>
 <body th:class="'site-' + ${site ?: 'hub'}">
 <header th:replace="~{fragments/layout :: header('nigero')}"></header>
 
-<!-- No.009：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す -->
-<main class="nigero-stage">
+<!-- No.009：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す。サーバーに知らせるのは遊ばれた数だけ -->
+<main class="nigero-stage" th:attr="data-rival=${rival}">
     <canvas id="g3d"></canvas>
     <canvas id="fx"></canvas>
     <div id="touch" aria-label="なぞった方へ走ります"></div>
     <div id="hud" hidden><div class="big time"><span id="score">0</span><small>点</small><b id="chain" hidden></b></div><div class="big count"><span id="time">0.0</span>秒</div><div class="big prac" id="prac" hidden>練習</div></div>
     <div id="moves" hidden><div data-k="slide"><i></i><b>ヒザスラ</b><u>300</u></div><div data-k="suu"><i></i><b>スー</b><u>500</u></div><div data-k="cradle"><i></i><b>ゆりかご</b><u>100〜</u></div></div>
     <div id="notice" hidden></div>
-    <div id="title"><h1 class="big">ゴールを決めたら<br><em>逃げろ</em></h1><p class="big" id="best0" hidden></p></div>
+    <div id="title"><h1 class="big">ゴールを決めたら<br><em>逃げろ</em></h1><p class="big" id="rival" hidden></p><p class="big" id="best0" hidden></p></div>
     <div id="tap" class="big">読み込み中…</div>
     <div id="goal" class="big" hidden>ゴール！</div>
     <div id="heap" class="big" hidden><b id="heapn">0</b><small>人</small></div>
@@ -27,14 +27,14 @@
 </main>
 
 <!-- 先にまとめて読み始める（順番に読みに行くと、その分始まるのが遅くなる） -->
-<link rel="modulepreload" href="/js/nigero/core.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/stick.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/people.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/poses.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/stadium.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/view.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/sound.js?v=8aa87d76e7">
-<link rel="modulepreload" href="/js/nigero/paper.js?v=8aa87d76e7">
+<link rel="modulepreload" href="/js/nigero/core.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/stick.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/people.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/poses.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/stadium.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/view.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/sound.js?v=f7eb6c8c9b">
+<link rel="modulepreload" href="/js/nigero/paper.js?v=f7eb6c8c9b">
 <link rel="modulepreload" href="/js/nigero/vendor/three.module.js">
 <link rel="modulepreload" href="/js/nigero/vendor/three.core.js">
 <script type="module" th:src="@{/js/nigero/game.js}"></script>

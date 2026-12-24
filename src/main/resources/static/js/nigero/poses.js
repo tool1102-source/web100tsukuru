@@ -1,6 +1,6 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の poses.js を tools/to-web100.js で写したもの
 // 姿勢。t は時間（秒）、ph は足の運び
-import {pose, HIP} from './people.js?v=8aa87d76e7';
+import {pose, HIP} from './people.js?v=f7eb6c8c9b';
 const S = Math.sin, A = Math.abs, PI = Math.PI;
 const legs = (o, ph, k = 1) => {
     o.llf = S(ph) * 0.95 * k + 0.12; o.rlf = -S(ph) * 0.95 * k + 0.12;

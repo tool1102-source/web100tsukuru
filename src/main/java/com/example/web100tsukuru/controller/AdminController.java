@@ -20,6 +20,7 @@ import com.example.web100tsukuru.service.auction.ArtworkService;
 import com.example.web100tsukuru.service.auction.AuctionViews;
 import com.example.web100tsukuru.service.auction.AuctionEngine;
 import com.example.web100tsukuru.service.auction.OfficialAccount;
+import com.example.web100tsukuru.service.PlayCounter;
 import com.example.web100tsukuru.entity.AuctionLot;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -57,18 +58,21 @@ public class AdminController {
     private final ArtworkService artworkService;
     private final AuctionViews auctionViews;
     private final OfficialAccount officialAccount;
+    private final PlayCounter playCounter;
     private final byte[] passwordHash;
     // 合言葉の総当たり対策（同じ接続元から 10分に5回まで）
     private final PostRateLimiter loginLimiter = new PostRateLimiter(5, Duration.ofMinutes(10));
 
     public AdminController(FictionService fictionService, PollService pollService,
                            ArtworkService artworkService, AuctionViews auctionViews, OfficialAccount officialAccount,
+                           PlayCounter playCounter,
                            @Value("${app.admin-password-hash:}") String passwordHash) {
         this.fictionService = fictionService;
         this.pollService = pollService;
         this.artworkService = artworkService;
         this.auctionViews = auctionViews;
         this.officialAccount = officialAccount;
+        this.playCounter = playCounter;
         this.passwordHash = HexFormat.of().parseHex(passwordHash.strip());
     }
 
@@ -225,6 +229,22 @@ public class AdminController {
         }
         redirect.addFlashAttribute("deletedCount", deleted.size());
         return "redirect:/admin/auction";
+    }
+
+    private record CountTable(String name, List<PlayCounter.Day> days) {
+    }
+
+    /** ゲームが遊ばれた数・シェアされた数（日ごと） (GET /admin/counts) */
+    @GetMapping("/counts")
+    public String counts(HttpServletRequest request, Model model) {
+        requireEnabled();
+        if (!isLoggedIn(request)) {
+            return "redirect:/admin";
+        }
+        model.addAttribute("events", PlayCounter.EVENTS.values());
+        model.addAttribute("tables", PlayCounter.SITES.entrySet().stream()
+                .map(s -> new CountTable(s.getValue(), playCounter.recent(s.getKey(), 30))).toList());
+        return "admin/counts";
     }
 
     private void requireEnabled() {

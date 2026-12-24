@@ -83,4 +83,6 @@ export function drawPaper(cv, r, big, small) {
     // 折り目
     g = x.createLinearGradient(0, PH / 2 - 26, 0, PH / 2 + 26); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,.13)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, PH / 2 - 26, PW, 52);
 }
+// シェアの URL に入れる結果の数。web100 のサーバー（NigeroResult.java）が、この数から同じ見出しの画像を描く。並びと決まりは両方でそろえる
+export const shareCode = r => { const n = (v, m) => Math.max(0, Math.min(m, Math.floor(v || 0))), k = r.kinds; return [n(r.score, 99999), n(r.t * 10 + 1e-6, 999), r.end === 'whistle' ? 1 : 0, n(r.pile, 99), n(r.slide, 99), n(r.suu, 99), n(r.cradle, 99), n(r.maxJoin, 99), n(r.flung, 999), k.mascot ? 3 : k.gk ? 2 : k.boss ? 1 : 0].join('-'); };
 export const shareText = r => { const mv = moveText(r); return `ゴールを決めたあと、抱きつきにくる味方から${r.t.toFixed(1)}秒${mv ? '逃げながら' + mv + '。' : '逃げた。'}${r.score.toLocaleString('ja-JP')}点。${r.end === 'whistle' ? '最後まで逃げ切った。' : `最後は${r.pile}人に乗られた。`}`; };

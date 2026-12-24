@@ -1,7 +1,7 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の stadium.js を tools/to-web100.js で写したもの
 // 競技場：芝・線・ゴールの網・看板・観客・照明
 import * as THREE from './vendor/three.module.js';
-import {toonRamp} from './people.js?v=8aa87d76e7';
+import {toonRamp} from './people.js?v=f7eb6c8c9b';
 
 export const FAR = -57, SIDE = 22; // 奥のゴールライン、タッチライン
 const ADS = [['牛乳', '#fff', '#1666c5'], ['ねじ', '#222', '#ffd23f'], ['ふとん', '#fff', '#d8435f'], ['電球', '#222', '#ffffff'], ['みそ', '#fff', '#8a4b20'], ['畳', '#fff', '#2f8f4e'], ['やかん', '#fff', '#2b2f3a']];

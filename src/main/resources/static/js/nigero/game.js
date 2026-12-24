@@ -1,19 +1,23 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の game.js を tools/to-web100.js で写したもの
 // 流れ：蹴る → ゴール → 走る → 潰れる → 新聞 → もういちど
-import * as C from './core.js?v=8aa87d76e7';
-import {createStick, stickDown, stickMove, stickUp, takePath, STICK_R} from './stick.js?v=8aa87d76e7';
-import {createView} from './view.js?v=8aa87d76e7';
-import {createSound} from './sound.js?v=8aa87d76e7';
-import {drawPaper, shareText} from './paper.js?v=8aa87d76e7';
+import * as C from './core.js?v=f7eb6c8c9b';
+import {createStick, stickDown, stickMove, stickUp, takePath, STICK_R} from './stick.js?v=f7eb6c8c9b';
+import {createView} from './view.js?v=f7eb6c8c9b';
+import {createSound} from './sound.js?v=f7eb6c8c9b';
+import {drawPaper, shareText, shareCode} from './paper.js?v=f7eb6c8c9b';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
 const KEY = q.has('test') ? 'nige-test-' : 'nige-'; // 確かめ用の記録は別に置く
 const store = {get(k, d) { try { const v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } }};
+// web100 の中で動いているとき：シェアされた結果のページ（/nigero/r/…）から来た人には、その人の点を見せる。遊ばれた数だけをサーバーに知らせる（?test では知らせない）
+const WEB100 = /^\/nigero(\/|$)/.test(location.pathname), rival = +(document.querySelector('[data-rival]')?.dataset.rival || q.get('rival') || 0);
+const tell = event => { if (WEB100 && !q.has('test')) try { navigator.sendBeacon('/count', new URLSearchParams({site: 'nigero', event})); } catch (e) { /* 数えられなくても遊べる */ } };
 if (q.has('fresh')) for (const k of ['score', 'games']) try { localStorage.removeItem(KEY + k); } catch (e) { /* なし */ }
 
 let muted = q.has('mute') || store.get('muted', false);
 const snd = createSound(() => muted);
+let told = false; tell('open'); if (rival) tell('card');
 let V;
 try { V = createView($('g3d')); } catch (e) { $('fail').hidden = false; throw e; }
 const fx = $('fx'), X = fx.getContext('2d');
@@ -48,11 +52,13 @@ function fresh(auto) {
     show('over', false); show('hud', false); show('heap', false); show('notice', false); show('goal', false); show('moves', false); legend();
     show('title', !auto); show('tap', !auto); $('tap').textContent = OPS[dev][1] + 'でシュート';
     $('best0').hidden = !best; $('best0').textContent = `最高 ${best.toLocaleString('ja-JP')}点`;
+    $('rival').hidden = !rival; $('rival').textContent = `相手の記録 ${rival.toLocaleString('ja-JP')}点`;
     V.snapCam(); V.cut();
     S.ch = 1; $('chain').hidden = true; S.quick = auto; if (auto) shoot(0.02);
 }
 function shoot(from = 0) {
     if (S.mode !== 'ready') return;
+    tell('start'); if (!plays && !told) { told = true; tell('first'); }
     S.mode = 'shot'; S.kick = from; S.t = 0; show('title', false); show('tap', false); snd.on(); snd.crowd(0.25);
 }
 
@@ -175,6 +181,8 @@ function finish() {
     const isBest = record.score > best; plays++; store.set('games', plays);
     $('best').innerHTML = isBest ? `<b>最高得点${best ? `（前は${best.toLocaleString('ja-JP')}点）` : ''}</b>` : `最高 ${best.toLocaleString('ja-JP')}点`;
     if (isBest) { best = record.score; store.set('score', best); }
+    if (rival) $('best').innerHTML = record.score > rival ? `<b>相手の ${rival.toLocaleString('ja-JP')}点に勝ちました</b>` : record.score === rival ? '相手と同じ点です' : `相手の ${rival.toLocaleString('ja-JP')}点まで あと ${(rival - record.score).toLocaleString('ja-JP')}点`;
+    tell('end');
     snd.shutter(); $('flash').animate([{opacity: 0.95}, {opacity: 0}], {duration: 420, easing: 'ease-out'});
     show('heap', false); show('notice', false); show('hud', false); show('moves', false);
     const paint = () => { drawPaper(paperCv, record, big, small && {img: small.img, text: small.cradle ? `${small.n}人と並んでゆりかごをする10番` : `${small.n}人を引きずって走る10番`}); paperCv.toBlob(async b => { if (paperURL) URL.revokeObjectURL(paperURL); paperBlob = b; paperURL = URL.createObjectURL(b); $('paper').src = paperURL; try { await $('paper').decode(); } catch (e) { /* 出すだけ */ } reveal(); }, 'image/jpeg', 0.92); };
@@ -185,10 +193,11 @@ function again() { if (!S.over || $('over').hidden) return; snd.on(); fresh(true
 $('again').addEventListener('click', again);
 $('mute').addEventListener('click', () => { muted = !muted; store.set('muted', muted); icon(); if (muted) snd.quiet(); else { snd.on(); snd.crowd(0.25); } $('mute').blur(); });
 const icon = () => { $('mute').textContent = muted ? '🔇' : '🔊'; $('mute').setAttribute('aria-label', muted ? '音を出す' : '音を消す'); }; icon();
-$('share').addEventListener('click', () => { open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText(record) + '\n') + '&url=' + encodeURIComponent(location.origin + location.pathname), '_blank', 'noopener'); });
+// web100 では、その回の新聞が画像で出る URL を渡す
+$('share').addEventListener('click', () => { tell('share'); open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText(record) + '\n') + '&url=' + encodeURIComponent(location.origin + (WEB100 ? '/nigero/r/' + shareCode(record) : location.pathname)), '_blank', 'noopener'); });
 // スマホは共有の画面から写真に入れられる。出せないときはふつうに保存する（新聞は <img> なので、長押しでも保存できる）
 $('save').addEventListener('click', async () => {
-    if (!paperBlob) return; const name = `ゴール後の喜び${record.score}点.jpg`, f = new File([paperBlob], name, {type: 'image/jpeg'});
+    if (!paperBlob) return; tell('save'); const name = `ゴール後の喜び${record.score}点.jpg`, f = new File([paperBlob], name, {type: 'image/jpeg'});
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = paperURL; a.download = name; a.click();
 });

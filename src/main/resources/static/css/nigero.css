@@ -40,6 +40,7 @@ body.site-nigero .hub-strip { flex: none; }
     .nigero-stage #title h1 { margin: 0; font-size: min(11.4cqw, 11cqh, 76px); line-height: 1.14; letter-spacing: .01em; -webkit-text-stroke-width: 11px; white-space: nowrap; }
     .nigero-stage #title h1 em { font-style: normal; color: #ffe14a; font-size: 1.7em; }
     .nigero-stage #title p { margin: 10px 0 0; font-size: 17px; -webkit-text-stroke-width: 5px; }
+    .nigero-stage #title #rival { margin-top: 14px; font-size: min(6.4cqw, 30px); color: #ffe14a; -webkit-text-stroke-width: 7px; }
     .nigero-stage #tap { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 13cqh); text-align: center; pointer-events: none; font-size: 30px; animation: bob .9s ease-in-out infinite; }
     @keyframes bob { 50% { transform: translateY(-9px) scale(1.03); } }
     .nigero-stage #goal { position: fixed; left: 0; right: 0; top: 20%; text-align: center; pointer-events: none; font-size: min(23cqw, 190px); color: #ffe14a; -webkit-text-stroke-width: 16px; animation: goal .5s cubic-bezier(.2, 1.7, .4, 1) both; white-space: nowrap; }
