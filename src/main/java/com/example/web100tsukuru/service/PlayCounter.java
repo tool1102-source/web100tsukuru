@@ -32,9 +32,19 @@ public class PlayCounter {
     private static final ZoneId JAPAN = ZoneId.of("Asia/Tokyo");
 
     /** 数えるサイトと、管理画面に出す名前。ここに無いものは数えない */
-    public static final Map<String, String> SITES = Map.of("nigero", "ゴールを決めたら逃げろ");
+    public static final Map<String, String> SITES = sites();
     /** 数えるできごとと、管理画面に出す名前（出す順） */
     public static final Map<String, String> EVENTS = events();
+
+    private static Map<String, String> sites() {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("nigero", "ゴールを決めたら逃げろ");
+        m.put("haipai", "配牌ガチャ");
+        m.put("mahjong", "ツキまくり麻雀");
+        m.put("ageha", "アゲハ蝶と火の粉");
+        m.put("clacker", "カチカチ！アメリカンクラッカー");
+        return m;
+    }
 
     private static Map<String, String> events() {
         Map<String, String> m = new LinkedHashMap<>();

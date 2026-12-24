@@ -65,6 +65,8 @@
         return [sx - r.left, sy - r.top];
     }
 
+    // web100 の中では、シェアの URL と遊ばれた数を play.js に任せる（試作では何もしない）
+    const W100 = window.WEB100 || {rival: 0, record: '', tell() {}, versus: () => ''};
     const store = {
         get(k, d) { try { const v = localStorage.getItem('tsuki-mj-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
         set(k, v) { try { localStorage.setItem('tsuki-mj-' + k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } }
@@ -261,6 +263,7 @@
     const later = (ms, fn) => { S.next = {at: clock() + (S.bot && fake !== null ? Math.min(ms, 1) : ms), fn}; };
 
     function startChallenge() {
+        W100.tell('start');
         // 前の挑戦で予定していた動き（流局の画面を出す等）は消す
         parts.length = 0;
         Object.assign(S, {streak: 0, score: 25000, kyoutaku: 0, bestThis: 0, bestThisName: '', yakuCount: {}, zone: false, zoneLeft: 0, zoneChain: 0, zoneMax: 0, next: null, fx: []});
@@ -997,6 +1000,7 @@
     }
     // 挑戦おわり：連荘と持ち点を並べて大きく出し、両方カウントアップ。記録を超えたほうに「記録更新！」
     function showEnd() {
+        W100.tell('end');
         const start = S.startBest || {streak: 0, total: 0};
         const recStreak = S.streak > 0 && S.streak > start.streak;
         const recScore = S.score > start.total;
@@ -1014,6 +1018,8 @@
         ];
         const d = $('end-detail');
         d.textContent = '';
+        const vs = W100.versus(S.streak, '連荘');
+        if (vs) lines.unshift(vs);
         lines.forEach(l => { const div = document.createElement('div'); div.textContent = l; d.appendChild(div); });
         $('end').scrollTop = 0;
         $('end').hidden = false;
@@ -1087,6 +1093,8 @@
         $('collect').hidden = false;
     }
     function titleRecords() {
+        if (W100.rival) $('title-rival').textContent = '相手の記録 ' + W100.record;
+        $('title-rival').hidden = !W100.rival;
         $('title-records').textContent = rec.plays ? `最大 ${rec.bestStreak} 連荘・最高打点 ${rec.bestHand.toLocaleString('ja-JP')}点・1回で集めた役 ${rec.bestCollect}/${MJ.YAKU.length}` : '';
     }
 
@@ -1174,9 +1182,13 @@
     $('b-collect2').addEventListener('click', () => showCollect('run'));
     $('b-yaku').addEventListener('click', () => showCollect('run'));
     $('b-close').addEventListener('click', () => { $('collect').hidden = true; titleRecords(); });
+    // シェアの URL に入れる、最高打点の名前の番号（web100 のサーバー側 MahjongResult と同じ並び）
+    const SHARE_LABELS = ['', '満貫', '跳満', '倍満', '三倍満', '数え役満', '役満', 'ダブル役満', 'トリプル役満', '四倍役満', '五倍役満', '六倍役満'];
+    const shareCode = () => { const i = Math.max(0, SHARE_LABELS.indexOf(S.bestThisName)), m = /^(\d+)翻(\d+)符$/.exec(S.bestThisName) || [0, 0, 0]; return [S.streak, S.bestThis, i, m[1], m[2]].join('-'); };
     $('b-share').addEventListener('click', () => {
+        W100.tell('share');
         const text = 'ツキまくり麻雀で ' + S.streak + '連荘！ 最高打点 ' + S.bestThis.toLocaleString('ja-JP') + '点' + (S.bestThisName ? '（' + S.bestThisName + '）' : '');
-        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent((document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
+        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(W100.url ? W100.url(shareCode()) : (document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
     });
 
     // ------------------------------------------------------------ 手牌の操作

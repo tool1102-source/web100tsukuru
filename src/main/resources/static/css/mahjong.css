@@ -30,6 +30,7 @@ body.site-mahjong .hub-strip { flex: none; }
     .mahjong-stage .panel h2 { margin: 0; font-size: min(34px, calc(var(--sh) * .09)); font-weight: 900; letter-spacing: .06em; }
     .mahjong-stage .panel .big { font-size: min(56px, calc(var(--sh) * .15)); font-weight: 900; line-height: 1; color: #ffd84d; text-shadow: 0 0 18px rgba(255, 200, 60, .6); font-variant-numeric: tabular-nums; }
     .mahjong-stage .panel .sub { font-size: min(15px, calc(var(--sh) * .042)); color: #d9f0e2; line-height: 1.6; }
+    .mahjong-stage #title-rival { font-size: 21px; font-weight: 900; color: #ffe066; }
     .mahjong-stage .panel button { border: 3px solid #111; border-radius: 999px; padding: min(12px, calc(var(--sh) * .03)) 14px; font: 900 min(18px, calc(var(--sh) * .05), calc(var(--sw) * .042)) system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 0 #111; }
     .mahjong-stage .btn-main { background: linear-gradient(180deg, #ffe680, #ffb300); color: #2a1600; }
     .mahjong-stage .btn-sub { background: #fff; color: #111; }

@@ -7,6 +7,8 @@ import * as CANNON from './vendor/cannon-es.js';
 
 const MJ = window.MJ;
 const Q = new URLSearchParams(location.search);
+// web100 の中では、シェアの URL と遊ばれた数を play.js に任せる（試作では何もしない）
+const W100 = window.WEB100 || {rival: 0, record: '', tell() {}, versus: () => ''};
 const FONT = '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif';
 const $ = id => document.getElementById(id);
 const kindOf = id => id >> 2;
@@ -49,7 +51,7 @@ const nameOf = p => p.tier === 'local' ? p.local : TIERS[p.tier].name;
 
 // ------------------------------------------------------------ 記録（この端末だけ）
 // 確かめ用の指定（?tier= / ?seed= / ?fresh=1）で開いたときは、本当の記録・図鑑とは別の場所を使う（?fresh=1 で本当の記録が消えないように）
-const REC_KEY = 'haipai-gacha-v1' + (Q.has('tier') || Q.has('seed') || Q.has('fresh') ? '-test' : '');
+const REC_KEY = 'haipai-gacha-v1' + (Q.has('tier') || Q.has('seed') || Q.has('fresh') || Q.has('date') ? '-test' : '');
 if (Q.get('fresh') === '1') { try { localStorage.removeItem(REC_KEY); } catch (e) { /* なにもしない */ } }
 const rec = Object.assign({pulls: 0, best: -1, dex: {}, hands: {}}, (() => { try { return JSON.parse(localStorage.getItem(REC_KEY) || '{}'); } catch (e) { return {}; } })());
 // 前の記録（best は色の段だけ）を、めずらしい順の点と名前に直す
@@ -57,6 +59,8 @@ if (rec.bestScore === undefined) {
     rec.bestScore = rec.best >= 0 ? (rec.best === 5 ? 7 : rec.best) : -1;
     rec.bestName = rec.best >= 0 ? TIERS[BY_RANK[rec.best]].name : '';
 }
+// 1月のあいだ、その年にまだ1局も引いていなければ、最初の1局は「〇〇年の初配牌」になる（?date=2027-01-01 で確かめる）
+const newYear = () => { const d = Q.get('date') ? new Date(Q.get('date')) : new Date(), y = d.getFullYear(); return d.getMonth() === 0 && rec.newYear !== y ? y : 0; };
 const saveRec = () => { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) { /* なにもしない */ } };
 
 // ------------------------------------------------------------ 配牌（本物と同じ：136枚をまぜた山から、サイコロの目の所から取る）
@@ -1170,6 +1174,9 @@ function banner(tierKey, title, sub, isNew, small) {
 }
 function hideBanner() { $('banner').hidden = true; }
 function updateHud() {
+    const y = newYear();
+    $('b-one').textContent = y ? y + '年の初配牌を引く' : '1局引く';
+    $('b-one').classList.toggle('year', !!y);
     $('pulls').textContent = '通算 ' + rec.pulls.toLocaleString('ja-JP') + '局';
     $('best').innerHTML = '最高 <b></b>';
     $('best').querySelector('b').textContent = rec.bestScore >= 0 ? rec.bestName : '—';
@@ -1519,6 +1526,7 @@ async function promote(pull, at) {
     const lt = standAt(13);
     if (V.tiles[pull.order[13]].p.distanceTo(lt.p) > 0.1) tileTo(pull.order[13], lt.p, lt.q, 340, {arc: 0.6});
     const t = resultText(pull);
+    if (pull.year) t.sub = pull.year + '年の初配牌\n' + t.sub;
     // 10回・100回の途中は、金未満は小さく出す
     banner(pull.tier, t.title, t.sub, pull.isNew.includes('tier:' + pull.tier) || pull.isNew.some(k => /^(yk|lk|ty):/.test(k) || k === 'kyuushu'), S.ten && final < 4);
     await wait(final >= 4 ? 1500 : final >= 2 ? 900 : 650);
@@ -2281,6 +2289,9 @@ async function sevenShow(pull, at) {
 async function pullOne() {
     if (S.busy) return;
     S.busy = true;
+    W100.tell('start');
+    const year = newYear();
+    if (year) rec.newYear = year;
     S.skip = false;
     S.timeScale = 1;
     $('home').hidden = true;
@@ -2301,6 +2312,7 @@ async function pullOne() {
     const moved = tenpaiFirst(wall, sum);
     if (FORCE_USED() || moved) layWall(wall);
     const pull = makePull(dealFrom(wall, sum));
+    pull.year = year;
     S.cur = pull;
     if (isSeven(pull)) await sevenOpening();
     else {
@@ -2315,6 +2327,7 @@ async function pullOne() {
     setSkip(false);
     S.skip = false;
     $('result').hidden = false;
+    W100.tell('end');
     S.mode = 'result';
     S.busy = false;
 }
@@ -2324,6 +2337,8 @@ const notable = p => TIERS[p.tier].rank >= 3 || p.tier === 'black' || p.info.kyu
 async function pullMany(n) {
     if (S.busy) return;
     S.busy = true;
+    W100.tell('start');
+    if (newYear()) rec.newYear = newYear(); // まとめて引いたら、初配牌はその中の1局目だったことになる
     S.ten = true;
     S.skip = false;
     S.lastN = n;
@@ -2396,6 +2411,7 @@ async function pullMany(n) {
     endTenhou();
     updateHud();
     showSummary(pulls);
+    W100.tell('end');
     S.busy = false;
 }
 const pullTen = () => pullMany(10);
@@ -2623,6 +2639,23 @@ on('r-hun', pullHundred);
 on('b-thou', pullThousand);
 on('r-thou', pullThousand);
 on('s-back', () => { $('summary').hidden = true; showHome(); });
+// ---------- シェア：引いた14枚がそのまま画像になる URL を渡す（web100 のサーバー側は HaipaiResult）
+const SHARE_TILES = '0123456789abcdefghijklmnopqrstuvwxyzA';
+const shareKind = p => p.tier === 'rainbow' ? '7' : p.tier === 'local' ? {十三不塔: '8', 十四不塔: '9', 七星無靠: 'a'}[p.local] : p.tier === 'gold' ? '0' : p.tier === 'black' ? '6' : p.info.kyuushu ? 'b' : String(p.info.sh);
+const shareTile = id => SHARE_TILES[isRed(id) ? 34 + (kindOf(id) / 9 | 0) : kindOf(id)];
+const shareCode = p => [shareKind(p), p.no, p.order.slice(0, 13).sort((a, b) => kindOf(a) - kindOf(b) || (isRed(a) ? -1 : 0)).concat([p.order[13]]).map(shareTile).join('')].concat(p.year ? [p.year] : []).join('-');
+function share(p, text) {
+    W100.tell('share');
+    const url = W100.url ? W100.url(shareCode(p)) : (document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0];
+    window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url), '_blank', 'noopener');
+}
+on('r-share', () => share(S.cur, (S.cur.year ? S.cur.year + '年の初配牌は' : '配牌ガチャ、通算' + S.cur.no.toLocaleString('ja-JP') + '局目は') + '「' + resultText(S.cur).title + '」でした'));
+on('s-share', () => {
+    const best = S.lastPulls.slice().sort((a, b) => scoreOf(b) - scoreOf(a) || a.info.sh - b.info.sh)[0];
+    share(best, S.lastPulls.length.toLocaleString('ja-JP') + '局引いて、いちばん良かった配牌は「' + resultText(best).title + '」でした');
+});
+if (W100.record) $('home').querySelector('.catch').innerHTML = '相手の配牌は「<b></b>」でした。<br>配り方は本物と同じ。天和は33万局に1回くらい。';
+if (W100.record) $('home').querySelector('.catch b').textContent = W100.record;
 on('b-dex', showDex);
 on('b-rates', showRates);
 on('b-skip', () => {

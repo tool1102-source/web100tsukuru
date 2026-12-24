@@ -19,6 +19,8 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // web100 の中では、シェアの URL と遊ばれた数を play.js に任せる（試作では何もしない）
+    const W100 = window.WEB100 || {rival: 0, record: '', tell() {}, versus: () => ''};
     const store = {
         get(k, d) { try { const v = localStorage.getItem('ageha-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
         set(k, v) { try { localStorage.setItem('ageha-' + k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } }
@@ -169,6 +171,7 @@
     }
 
     function startGame(now) {
+        W100.tell('start');
         Object.assign(S, {
             mode: 'play', startAt: now, segs: Array.from({length: RULE.segs}, () => ({hp: RULE.segHp, hitAt: -9e9})),
             sparks: [], frags: [], heart: null, bfly: newButterfly(now), blocked: 0, invUntil: 0, hurtAt: -9e9,
@@ -410,6 +413,7 @@
     function showResult() {
         if (S.mode !== 'clear' && S.mode !== 'over') return;
         const clear = S.mode === 'clear';
+        W100.tell('end');
         if (S.score > S.high) {
             S.high = S.score;
             S.newHigh = true;
@@ -430,6 +434,9 @@
             div.textContent = l;
             detail.appendChild(div);
         }
+        // シェアから来たとき：相手との差を、くわしい数の上に出す
+        const vs = W100.versus(S.score);
+        if (vs) { const v = document.createElement('div'); v.textContent = vs; v.style.cssText = 'color:#ffe066;font-weight:900;font-size:17px'; detail.prepend(v); }
         document.getElementById('over').hidden = false;
     }
 
@@ -454,10 +461,11 @@
     cv.addEventListener('pointercancel', up);
     document.getElementById('again').addEventListener('click', () => startGame(clock()));
     document.getElementById('share').addEventListener('click', () => {
+        W100.tell('share');
         const text = S.mode === 'clear'
             ? 'アゲハ蝶と火の粉をクリア！ ' + S.score.toLocaleString('ja-JP') + '点（残った想い ' + S.placed + '/' + RULE.segs + '）'
             : 'アゲハ蝶と火の粉で ' + S.score.toLocaleString('ja-JP') + '点';
-        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent((document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
+        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(W100.url ? W100.url(S.score + (S.mode === 'clear' ? '-1-' + S.placed : '-0-' + Math.round(Math.min(RULE.duration, S.overAt - S.startAt) / 1000))) : (document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
     });
 
     // ------------------------------------------------------------ 進める
@@ -862,6 +870,7 @@
             outlinedText('アゲハ蝶と火の粉', W / 2, H * 0.14, Math.round(Math.min(44, W * 0.11)), '#ffe9a8');
             outlinedText('降ってくる火の粉から、アゲハ蝶を守ろう', W / 2, H * 0.21, 16, '#ffffff');
             if (S.high > 0) outlinedText('ハイスコア ' + S.high.toLocaleString('ja-JP'), W / 2, H * 0.26, 15, '#ffd84d');
+            if (W100.rival) outlinedText('相手の記録 ' + W100.record, W / 2, H * (S.high > 0 ? 0.31 : 0.27), 22, '#ffe066');
             const beat = 1 + 0.06 * Math.sin(now / 200);
             outlinedText('タップしてスタート', W / 2, H * 0.86, Math.round(22 * beat), '#ffffff');
             outlinedText('指で光の盾を動かして、火の粉を受け止める', W / 2, H * 0.915, 14, '#dfe6ff');

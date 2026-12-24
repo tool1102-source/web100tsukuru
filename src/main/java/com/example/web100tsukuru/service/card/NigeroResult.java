@@ -1,9 +1,8 @@
-package com.example.web100tsukuru.service.nigero;
+package com.example.web100tsukuru.service.card;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -14,14 +13,19 @@ import java.util.regex.Pattern;
  * 並び：点、秒数の10倍、終わり方（0 = つぶされた、1 = 逃げ切った）、乗った人数、ヒザスラ、スー、ゆりかご、並んだ人数、振り払った人数、乗った中の目玉（0〜3）
  * 見出しと小見出しの決め方は、ゲームの新聞（static/js/nigero/paper.js の headline・subhead・shareCode）と同じにしておく。
  */
-public record NigeroResult(int score, int tenths, boolean whistle, int pile, int slide, int suu, int cradle, int maxJoin, int flung, int top) {
+public record NigeroResult(int score, int tenths, boolean whistle, int pile, int slide, int suu, int cradle, int maxJoin, int flung, int top) implements GameResult {
 
     // 数は、0 か、頭が 0 でないものだけ（同じ結果の URL を1つに決めるため）
     private static final String N = "(0|[1-9]\\d{0,1})";
     private static final Pattern CODE = Pattern.compile("(0|[1-9]\\d{0,4})-(0|[1-9]\\d{0,2})-([01])-" + N + "-" + N + "-" + N + "-" + N + "-" + N + "-(0|[1-9]\\d{0,2})-([0-3])");
 
-    public static Optional<NigeroResult> parse(String code) {
-        Matcher m = CODE.matcher(code == null ? "" : code);
+    /** heads.png の上からの並び */
+    private static final List<List<String>> HEADS = List.of(
+            List.of("味方から", "逃げ切る"), List.of("味方と並び", "ゆりかご"), List.of("逃げながら", "ヒザスラ"), List.of("逃げながら", "跳んで回る"), List.of("逃げながら", "ゆりかご"),
+            List.of("味方に", "即捕獲"), List.of("味方から", "逃走"), List.of("味方を", "振り払う"), List.of("味方から", "大逃走"), List.of("誰にも", "止められず"));
+
+    static Optional<GameResult> parse(String code) {
+        Matcher m = CODE.matcher(code);
         if (!m.matches()) {
             return Optional.empty();
         }
@@ -32,11 +36,38 @@ public record NigeroResult(int score, int tenths, boolean whistle, int pile, int
         return Optional.of(new NigeroResult(n[0], n[1], n[2] == 1, n[3], n[4], n[5], n[6], n[7], n[8], n[9]));
     }
 
-    public String scoreText() {
-        return String.format(Locale.JAPAN, "%,d", score);
+    @Override
+    public String title() {
+        return record() + "「" + String.join("", headline()) + "」｜ゴールを決めたら逃げろ";
     }
 
-    /** 大見出しの2行（NigeroCard.HEADS のどれか） */
+    @Override
+    public String description() {
+        return deeds() + "。" + ending() + "。ブラウザですぐ遊べます。";
+    }
+
+    @Override
+    public String record() {
+        return GameResult.comma(score) + "点";
+    }
+
+    @Override
+    public long rival() {
+        return score;
+    }
+
+    /** その回の点・見出し・技の数が載った翌朝の新聞 */
+    @Override
+    public void draw(CardPainter p) {
+        p.base(whistle ? "whistle.jpg" : "crush.jpg");
+        p.part(p.image("heads.png"), 0, HEADS.indexOf(headline()) * 250, 600, 250, 572, 92);
+        p.center("score", record(), 872, 422, 590);
+        p.center("white", deeds(), CardPainter.WIDTH / 2.0, 537, 1140);
+        // X は画像の左下に題を重ねるので、下の帯は右に寄せる
+        p.right("red", ending(), CardPainter.WIDTH - 30, 599, 900);
+    }
+
+    /** 大見出しの2行（HEADS のどれか） */
     public List<String> headline() {
         if (whistle) {
             return List.of("味方から", "逃げ切る");

@@ -22,6 +22,8 @@
     window.addEventListener('resize', resize);
     resize();
 
+    // web100 の中では、シェアの URL と遊ばれた数を play.js に任せる（試作では何もしない）
+    const W100 = window.WEB100 || {rival: 0, record: '', tell() {}, versus: () => ''};
     const store = {
         get(k, d) { try { const v = localStorage.getItem('clacker-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
         set(k, v) { try { localStorage.setItem('clacker-' + k, JSON.stringify(v)); } catch (e) { /* 残せなくても遊べる */ } }
@@ -260,6 +262,7 @@
     }
 
     function startGame(now) {
+        W100.tell('start');
         resetPhysics();
         Object.assign(S, {
             mode: 'play', startAt: now, score: 0, hp: RULE.hp, invUntil: 0,
@@ -465,6 +468,7 @@
     // 点数を0から数え上げ → ランクのメダルと称号のはんこ → ハイスコア更新なら虹色の文字・花火・紙吹雪
     function showOver() {
         if (S.mode !== 'over') return;
+        W100.tell('end');
         const over = document.getElementById('over');
         const scoreEl = document.getElementById('over-score');
         const resultEl = document.getElementById('over-result');
@@ -476,6 +480,9 @@
         for (const el of [resultEl, recordEl, detail]) el.classList.add('later');
         rankEl.className = 'medal';
         titleEl.className = 'stamp';
+        // シェアから来たとき：相手との差を、くわしい数の上に出す
+        const vs = W100.versus(S.score);
+        if (vs) { const v = document.createElement('div'); v.textContent = vs; v.style.cssText = 'color:#ffe066;font-weight:900;font-size:17px'; detail.prepend(v); }
         recordEl.classList.remove('rainbow');
         rays.classList.toggle('rainbow', S.newHigh);
         scoreEl.textContent = '0 点';
@@ -655,8 +662,9 @@
 
     document.getElementById('again').addEventListener('click', () => startGame(clock()));
     document.getElementById('share').addEventListener('click', () => {
+        W100.tell('share');
         const text = 'カチカチ！アメリカンクラッカーで ' + S.score.toLocaleString('ja-JP') + '点・ランク' + rankOf(S.score) + '（上下カンカン ' + S.bestAlt + '連続・称号：' + titleOf(S.score) + '）';
-        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent((document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
+        window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(W100.url ? W100.url(S.score + '-' + S.bestAlt) : (document.querySelector('link[rel=canonical]') || location).href.split(/[?#]/)[0]), '_blank', 'noopener');
     });
 
     // ------------------------------------------------------------ 進める
@@ -1163,6 +1171,7 @@
             }
             ctx.globalAlpha = 1;
             if (S.high > 0) outlinedText('ハイスコア ' + S.high.toLocaleString('ja-JP'), W / 2, H * 0.23, 18, '#fff');
+            if (W100.rival) outlinedText('相手の記録 ' + W100.record, W / 2, H * (S.high > 0 ? 0.28 : 0.24), 24, '#ffe066');
             const beat = 1 + 0.08 * Math.sin(now / 160);
             outlinedText('タップしてスタート', W / 2, H * 0.86, Math.round(24 * beat), '#fff');
             outlinedText('手を持って上下にふり、玉を鳴らそう', W / 2, H * 0.915, 16, '#fff');

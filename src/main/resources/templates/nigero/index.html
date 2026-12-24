@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${title}, ${description}, ${rival != null})}"></head>
+<head th:replace="~{fragments/layout :: head(${shareTitle ?: 'ゴールを決めたら逃げろ'}, ${shareDescription ?: 'ゴールを決めたあと、抱きつきにくる仲間を振り払って走り回るゲーム。逃げながらヒザスラ、スー、ゆりかごを決めると高得点。'}, ${shareTitle != null})}"></head>
 <body th:class="'site-' + ${site ?: 'hub'}">
 <header th:replace="~{fragments/layout :: header('nigero')}"></header>
 

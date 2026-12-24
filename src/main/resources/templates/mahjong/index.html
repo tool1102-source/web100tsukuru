@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('ツキまくり麻雀', '配牌がいつも最高の、ものすごく運のいい麻雀。ずっと親のまま、流局するまで何連荘できるかに挑む。チー・ポン・カン、リーチ、役満、八連荘、六倍役満まで。', false)}"></head>
+<head th:replace="~{fragments/layout :: head(${shareTitle ?: 'ツキまくり麻雀'}, ${shareDescription ?: '配牌がいつも最高の、ものすごく運のいい麻雀。ずっと親のまま、流局するまで何連荘できるかに挑む。チー・ポン・カン、リーチ、役満、八連荘、六倍役満まで。'}, ${shareTitle != null})}"></head>
 <body th:class="'site-' + ${site ?: 'hub'}">
 <header th:replace="~{fragments/layout :: header('mahjong')}"></header>
 
-<!-- No.007：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す -->
-<main class="mahjong-stage">
+<!-- No.007：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す。サーバーに知らせるのは遊ばれた数だけ -->
+<main class="mahjong-stage" th:attr="data-rival=${rival},data-record=${rivalRecord}">
     <h1 class="visually-hidden">ツキまくり麻雀</h1>
 
 <!-- ゲーム全体。スマホを縦のまま開いたときは、これを丸ごと90度回して横持ちで遊べるようにする -->
@@ -23,6 +23,7 @@
     <div class="panel" id="title">
         <div class="mj-logo">ツキまくり<br>麻雀</div>
         <div class="sub">配牌がいつも最高。何連荘できる？</div>
+        <div class="sub" id="title-rival" hidden></div>
         <div class="sub" id="title-records"></div>
         <div class="btns">
             <button class="btn-main" id="b-start" type="button">挑戦する</button>
@@ -84,6 +85,7 @@
 </div>
 </main>
 
+<script th:src="@{/js/play.js}" data-site="mahjong"></script>
 <script th:src="@{/js/mahjong-engine.js}"></script>
 <script th:src="@{/js/mahjong.js}"></script>
 </body>

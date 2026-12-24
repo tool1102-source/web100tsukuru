@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('配牌ガチャ', '麻雀の配牌を、ひたすら引くだけのガチャ。配り方は本物と同じなので、天和は33万局に1回くらいしか出ない。天井なし。', false)}"></head>
+<head th:replace="~{fragments/layout :: head(${shareTitle ?: '配牌ガチャ'}, ${shareDescription ?: '麻雀の配牌を、ひたすら引くだけのガチャ。配り方は本物と同じなので、天和は33万局に1回くらいしか出ない。天井なし。'}, ${shareTitle != null})}"></head>
 <body th:class="'site-' + ${site ?: 'hub'}">
 <header th:replace="~{fragments/layout :: header('haipai')}"></header>
 
-<!-- No.008：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す -->
-<main class="haipai-stage">
+<!-- No.008：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す。サーバーに知らせるのは遊ばれた数だけ -->
+<main class="haipai-stage" th:attr="data-rival=${rival},data-record=${rivalRecord}">
     <h1 class="visually-hidden">配牌ガチャ</h1>
     <canvas id="g3d"></canvas>
     <div id="aura"></div>
@@ -49,6 +49,7 @@
         <button class="hun" id="r-hun" type="button">100局引く</button>
         <button class="thou" id="r-thou" type="button">1000局引く</button>
         <button class="back" id="r-back" type="button">もどる</button>
+        <button class="share" id="r-share" type="button">X でシェア</button>
     </div>
 
     <div id="summary" class="modal" hidden>
@@ -58,7 +59,7 @@
         <p class="note" id="sum-msg"></p>
         <div id="sum-list"></div>
         <p class="note" id="sum-total"></p>
-        <div class="btns"><button class="mbtn back" id="s-back" type="button">もどる</button></div>
+        <div class="btns"><button class="mbtn back" id="s-back" type="button">もどる</button><button class="mbtn share" id="s-share" type="button">X でシェア</button></div>
     </div>
     <div id="dex" class="modal" hidden>
         <button class="mbtn back xclose" type="button" data-close>とじる</button>
@@ -79,6 +80,7 @@
 
 </main>
 
+<script th:src="@{/js/play.js}" data-site="haipai"></script>
 <script th:src="@{/js/haipai/engine.js}"></script>
 <script type="module" th:src="@{/js/haipai/game.js}"></script>
 </body>

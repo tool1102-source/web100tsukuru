@@ -2,7 +2,8 @@ package com.example.web100tsukuru.controller;
 
 import com.example.web100tsukuru.repository.PlayCountRepository;
 import com.example.web100tsukuru.service.PlayCounter;
-import com.example.web100tsukuru.service.nigero.NigeroResult;
+import com.example.web100tsukuru.service.card.GameResult;
+import com.example.web100tsukuru.service.card.NigeroResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,7 +79,7 @@ class NigeroShareTests {
         java.util.Set<List<String>> heads = new java.util.HashSet<>();
         Path dir = Files.createDirectories(Path.of("target/nigero-card"));
         for (String code : codes) {
-            heads.add(NigeroResult.parse(code).orElseThrow().headline());
+            heads.add(((NigeroResult) GameResult.parse("nigero", code).orElseThrow()).headline());
             byte[] jpg = mvc.perform(get("/nigero/r/" + code + ".jpg"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType("image/jpeg"))
