@@ -84,6 +84,20 @@
         if (ac && ac.state === 'suspended') ac.resume();
         return ac;
     }
+    // 音の出口。音がいくつも重なると、足した大きさが割れる境目（1）を超えることがあった（測った最大は 6.6）。
+    // 大きいときだけ自動で下げ（コンプレッサー）、それでも残った山は 0.8 から上を丸めて、1 を超えないようにする。小さい音の大きさは前と同じ
+    const MASTER_BACK = 0.62;
+    let out = null;
+    function master() {
+        if (out) return out;
+        const comp = ac.createDynamicsCompressor(), g = ac.createGain(), sh = ac.createWaveShaper(), N = 4096, c = new Float32Array(N), R = 2;
+        comp.threshold.value = -9; comp.knee.value = 6; comp.ratio.value = 14; comp.attack.value = 0.002; comp.release.value = 0.18;
+        g.gain.value = MASTER_BACK / R; // コンプレッサーは全体を少し持ち上げるので、その分を戻す
+        for (let i = 0; i < N; i++) { const u = (i / (N - 1) * 2 - 1) * R, v = Math.abs(u); c[i] = Math.sign(u) * (v < 0.8 ? v : 0.8 + 0.2 * Math.tanh((v - 0.8) / 0.2)); }
+        sh.curve = c;
+        comp.connect(g).connect(sh).connect(ac.destination);
+        return (out = comp);
+    }
     const soundOn = () => !muted && !!audio();
     let clickBuf = null;
     function click(vol, freq) {
@@ -101,7 +115,7 @@
         f.Q.value = 1.4;
         const g = ac.createGain();
         g.gain.value = vol;
-        s.connect(f).connect(g).connect(ac.destination);
+        s.connect(f).connect(g).connect(master());
         s.start();
     }
     function note(freq, at, dur, vol, type = 'triangle') {
@@ -112,7 +126,7 @@
         g.gain.setValueAtTime(0.0001, at);
         g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
         g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-        o.connect(g).connect(ac.destination);
+        o.connect(g).connect(master());
         o.start(at);
         o.stop(at + dur + 0.02);
     }
@@ -136,7 +150,7 @@
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-        o.connect(g).connect(ac.destination);
+        o.connect(g).connect(master());
         o.start(t);
         o.stop(t + 0.55);
     }
@@ -197,7 +211,7 @@
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(0.12, t + 0.005);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-        o.connect(g).connect(ac.destination);
+        o.connect(g).connect(master());
         o.start(t);
         o.stop(t + 0.14);
         click(0.5, 6000);
@@ -214,7 +228,7 @@
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(0.07, t + 0.05);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-        o.connect(g).connect(ac.destination);
+        o.connect(g).connect(master());
         o.start(t);
         o.stop(t + 0.62);
         [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => note(1046.5 * Math.pow(2, n / 12), t + 0.35 + i * 0.045, 0.5, 0.03, 'triangle'));
