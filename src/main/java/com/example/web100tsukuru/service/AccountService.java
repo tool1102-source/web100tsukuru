@@ -111,6 +111,31 @@ public class AccountService {
         return user;
     }
 
+    /**
+     * 登録せずに「らくがきオークション」で遊ぶ人を作る。名前はこちらで付け、あとから変えられる。
+     * 投票券は渡さない（投票所では、ログインしていない人として扱う）。
+     */
+    @Transactional
+    public AppUser createGuest() {
+        String loginId;
+        do {
+            loginId = "guest_" + randomLetters(12);
+        } while (users.existsByLoginId(loginId));
+        return users.save(new AppUser(loginId, GuestNames.pick(RANDOM), AppUser.GUEST_PASSWORD));
+    }
+
+    /** ゲストの名前を変える */
+    @Transactional
+    public void renameGuest(Long userId, String displayName) throws SignupException {
+        String name = displayName == null ? "" : displayName.strip();
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > DISPLAY_NAME_MAX) {
+            throw new SignupException("名前は1〜" + DISPLAY_NAME_MAX + "文字にしてください。");
+        }
+        AppUser user = users.lockById(userId).filter(AppUser::isGuest)
+                .orElseThrow(() -> new SignupException("名前を変えられませんでした。"));
+        user.setDisplayName(name);
+    }
+
     public Optional<AppUser> findByGoogleSub(String googleSub) {
         return users.findByGoogleSub(googleSub);
     }

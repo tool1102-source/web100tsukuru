@@ -84,8 +84,6 @@
 .coin-balance { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px 4px 6px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fbefd0; text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .coin-balance:hover { color: #fff; background: rgba(0, 0, 0, .4); }
 .icon-coin { width: 22px; height: 22px; flex: none; }
-.auction-login { color: var(--on-wine); text-decoration: none; font-size: .9rem; white-space: nowrap; }
-.auction-login:hover { color: #fff; text-decoration: underline; }
 .site-auction .auction-bar .button { background: var(--gold-2); border-color: var(--gold-2); color: #2a1d16; }
 .site-auction .auction-bar .button:hover { background: #fff1c9; border-color: #fff1c9; color: #2a1d16; }
 .auction-draw svg { width: 16px; height: 16px; }
@@ -359,6 +357,9 @@
 .ledger-delta { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .coin-ledger .is-minus { color: var(--danger); }
 .coin-ledger .is-plus { color: var(--good); }
+.rename-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.rename-form input { flex: 1 1 200px; max-width: 320px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-size: 16px; }
+.me-return { margin: 16px 0 56px; text-align: center; }
 .logout-form { margin: 24px 0 56px; text-align: right; }
 
 /* ---------- 収集家 ---------- */

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('マイページ | らくがきオークション', 'コインの残りと、持っている絵・描いた絵のページです。', true)}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('auction')}"></header>
+
+<main>
+    <div class="wrap">
+        <section class="page-head">
+            <h1>マイページ</h1>
+        </section>
+        <div th:replace="~{auction/parts :: messages}"></div>
+        <div class="auction-empty">
+            <p>まだ1枚も描いていません。</p>
+            <p>描いた絵と、競りで落とした絵がここに並びます。</p>
+            <a class="button button-gold" th:href="@{/auction/draw}">絵を描く</a>
+        </div>
+        <p class="hint me-return">前に登録した方は、<a th:href="@{/auction/login}">ログイン</a>すると前の続きに戻れます。</p>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

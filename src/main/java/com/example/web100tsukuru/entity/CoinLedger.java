@@ -18,7 +18,7 @@ public class CoinLedger {
 
     public enum Reason {
         START("はじめての参加"),
-        DAILY_BONUS("ログインボーナス"),
+        DAILY_BONUS("1日1回のコイン"),
         BUY("落札"),
         SELL("売上"),
         ROYALTY("作者への還元"),

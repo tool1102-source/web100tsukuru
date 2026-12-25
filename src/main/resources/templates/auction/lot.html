@@ -51,7 +51,7 @@
                 <div class="lot-mine" id="mine" hidden></div>
 
                 <th:block th:unless="${ended}">
-                    <form class="bid-form" id="bid-form" th:if="${me != null and !l.isSellerUser(meId)}" th:action="@{/auction/lots/{id}/bid(id=${l.id})}" method="post">
+                    <form class="bid-form" id="bid-form" th:if="${!l.isSellerUser(meId)}" th:action="@{/auction/lots/{id}/bid(id=${l.id})}" method="post">
                         <label for="amount">上限額を決めて入札</label>
                         <div class="bid-row">
                             <span class="coin-input"><input type="number" id="amount" name="amount" inputmode="numeric"
@@ -67,14 +67,10 @@
                         <p class="bid-message" id="bid-message" role="status" aria-live="polite"></p>
                         <p class="hint">
                             上限までは、ほかの入札に合わせて自動で競り上がります。払うのは競り勝った値段だけです。
-                            使えるコイン <b id="available" th:text="${#numbers.formatInteger(wallet.available(), 1, 'COMMA')}">1,000</b> 枚
+                            使えるコイン <b id="available" th:text="${#numbers.formatInteger(me != null ? wallet.available() : @coinService.startCoins, 1, 'COMMA')}">1,000</b> 枚
                         </p>
                     </form>
                     <p class="lot-note" id="seller-note" th:if="${me != null and l.isSellerUser(meId)}">あなたが出品した絵です。収集家たちの競りを見守りましょう。</p>
-                    <p class="lot-note" th:if="${me == null}">
-                        <a th:href="@{/auction/login(next=${currentPath})}">ログイン</a>すると入札できます。はじめての方は
-                        <a th:href="@{/auction/signup(next=${currentPath})}">こちら</a>（コインを1,000枚もらえます）。
-                    </p>
                 </th:block>
                 <p class="lot-note" th:if="${ended and me != null and l.isSellerUser(meId)}"
                    th:text="${l.status.name() == 'SOLD'} ? '売れました。手数料を引いたコインが入っています。' : 'だれも入札しませんでした。絵は手元に戻りました。もう一度出品できます。'">売れました</p>

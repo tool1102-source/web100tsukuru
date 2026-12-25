@@ -3,7 +3,7 @@
 <!--/*
   「らくがきオークション」の部品。
   bar … いちばん上の帯（題字・コインの残り・描く・アイコン）と、下のメニュー
-  messages … はじめてのコイン・ログインボーナス・お知らせ・エラー
+  messages … はじめてのコイン・1日1回のコイン・お知らせ・エラー
   coin … コインの印
   frame(id, alt) … 金の額縁に入れた絵
   who(w) … 人や収集家の丸いアイコンと名前（AuctionViews.Who）
@@ -21,23 +21,16 @@
             <span class="auction-brand-name"><span class="auction-brand-small">らくがき</span>オークション</span>
         </a>
         <nav class="auction-bar-nav" aria-label="アカウント">
-            <th:block th:if="${me != null}">
                 <a class="coin-balance" th:href="@{/auction/me}" title="コインの残り（マイページへ）">
                     <svg th:replace="~{auction/parts :: coin}"></svg><span class="visually-hidden">コインの残り</span>
-                    <b id="coin-balance" th:text="${#numbers.formatInteger(wallet.coins(), 1, 'COMMA')}">1,000</b>
+                    <b id="coin-balance" th:text="${#numbers.formatInteger(me != null ? wallet.coins() : @coinService.startCoins, 1, 'COMMA')}">1,000</b>
                 </a>
                 <a class="button button-small auction-draw" th:href="@{/auction/draw}">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
                     描く
                 </a>
-                <a class="who-icon who-icon-bar" th:href="@{/auction/me}" th:style="'background-color:' + ${me.color()}"
+                <a class="who-icon who-icon-bar" th:if="${me != null}" th:href="@{/auction/me}" th:style="'background-color:' + ${me.color()}"
                    th:title="${me.name()} + ' さんのマイページ'" th:text="${me.initial()}">み</a>
-            </th:block>
-            <th:block th:if="${me == null}"
-                      th:with="back=${currentPath == '/auction/signup' or currentPath == '/auction/login'} ? '/auction' : ${currentPath}">
-                <a class="auction-login" th:href="@{/auction/login(next=${back})}">ログイン</a>
-                <a class="button button-small" th:href="@{/auction/signup(next=${back})}">はじめる</a>
-            </th:block>
         </nav>
     </div>
     <nav class="auction-tabs" aria-label="らくがきオークションのメニュー">
@@ -46,7 +39,7 @@
             <a th:href="@{/auction/collectors}" th:attr="aria-current=${#strings.startsWith(currentPath, '/auction/collectors')} ? 'page' : null">収集家</a>
             <a th:href="@{/auction/ranking}" th:attr="aria-current=${currentPath == '/auction/ranking'} ? 'page' : null">ランキング</a>
             <a th:href="@{/auction/rules}" th:attr="aria-current=${currentPath == '/auction/rules'} ? 'page' : null">遊び方</a>
-            <a th:if="${me != null}" th:href="@{/auction/me}" th:attr="aria-current=${currentPath == '/auction/me'} ? 'page' : null">マイページ</a>
+            <a th:href="@{/auction/me}" th:attr="aria-current=${currentPath == '/auction/me'} ? 'page' : null">マイページ</a>
         </div>
     </nav>
 </div>

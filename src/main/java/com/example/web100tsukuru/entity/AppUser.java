@@ -22,6 +22,9 @@ import java.time.LocalDateTime;
 @Entity
 public class AppUser {
 
+    // 登録せずにオークションで遊ぶ人（ゲスト）のパスワードの欄。BCrypt の形ではないので、どんなパスワードとも合わない
+    public static final String GUEST_PASSWORD = "!guest";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -81,6 +84,15 @@ public class AppUser {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    /** 登録せずに遊んでいる人（らくがきオークションだけ。投票所には入れない） */
+    public boolean isGuest() {
+        return GUEST_PASSWORD.equals(passwordHash);
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 
     public String getGoogleSub() {

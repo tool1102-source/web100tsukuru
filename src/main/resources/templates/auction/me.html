@@ -80,7 +80,17 @@
             </table>
         </section>
 
-        <form class="logout-form" th:action="@{/auction/logout}" method="post">
+        <section class="auction-section" th:if="${guest}">
+            <div class="auction-section-head"><h2>名前</h2><p>絵の作者や入札した人として、みんなに見えます。</p></div>
+            <form class="rename-form" th:action="@{/auction/me/name}" method="post">
+                <input type="text" name="displayName" aria-label="名前" th:value="${me.name()}" maxlength="20" required autocomplete="off">
+                <button type="submit" class="button button-gold">変える</button>
+            </form>
+            <p class="hint">絵とコインは、このブラウザで続けられます。ブラウザの記録（Cookie）を消すと、続きに戻れなくなります。</p>
+            <p class="hint">前に登録した方は、<a th:href="@{/auction/login}">ログイン</a>すると前の続きに戻れます。</p>
+        </section>
+
+        <form class="logout-form" th:unless="${guest}" th:action="@{/auction/logout}" method="post">
             <button type="submit" class="link-button">ログアウト</button>
         </form>
     </div>

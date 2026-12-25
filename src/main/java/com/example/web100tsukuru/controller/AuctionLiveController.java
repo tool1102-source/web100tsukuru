@@ -75,7 +75,7 @@ public class AuctionLiveController {
         body.put("now", System.currentTimeMillis());
         body.put("top", cards.isEmpty() ? null : who(cards.get(0).top()));
         List<BidLine> lines = views.bidLines(id);
-        Long userId = login.currentUserId(request);
+        Long userId = login.playerId(request);
         if (userId != null) {
             String mine = "/auction/users/" + userId;
             boolean bidden = lines.stream().anyMatch(b -> !b.who().npc() && mine.equals(b.who().href()));

@@ -1,8 +1,11 @@
 package com.example.web100tsukuru.controller;
 
 import com.example.web100tsukuru.Web100tsukuruApplication;
+import com.example.web100tsukuru.entity.AppUser;
 import com.example.web100tsukuru.entity.Artwork;
 import com.example.web100tsukuru.entity.AuctionLot;
+import com.example.web100tsukuru.service.AccountService;
+import com.example.web100tsukuru.service.AccountService.SignupException;
 import com.example.web100tsukuru.service.PostRateLimiter;
 import com.example.web100tsukuru.service.VoteLogin;
 import com.example.web100tsukuru.service.auction.ArtCollectors;
@@ -19,6 +22,7 @@ import com.example.web100tsukuru.service.auction.CoinService;
 import com.example.web100tsukuru.service.auction.FramedImage;
 import com.example.web100tsukuru.service.auction.Palette;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -59,15 +63,21 @@ public class AuctionController {
     private final VoteLogin login;
     // 入札の連打を止める（同じ人から 1分に30回まで）
     private final PostRateLimiter bidLimiter;
+    private final AccountService accounts;
+    // 登録なしで遊べるので、同じ接続元から作れる人数だけ抑える（1日40人まで。学校や携帯の回線は多くの人で1つを使う）
+    private final PostRateLimiter guestLimiter;
 
     public AuctionController(AuctionEngine engine, ArtworkService artworks, AuctionViews views, CoinService coins,
-                             VoteLogin login, @Value("${app.auction.bid-limit:30}") int bidLimit) {
+                             VoteLogin login, AccountService accounts, @Value("${app.auction.bid-limit:30}") int bidLimit,
+                             @Value("${app.auction.guest-limit:40}") int guestLimit) {
         this.engine = engine;
         this.artworks = artworks;
         this.views = views;
         this.coins = coins;
         this.login = login;
         this.bidLimiter = new PostRateLimiter(bidLimit, Duration.ofMinutes(1));
+        this.accounts = accounts;
+        this.guestLimiter = new PostRateLimiter(guestLimit, Duration.ofDays(1));
     }
 
     static LocalDate today() {
@@ -80,8 +90,23 @@ public class AuctionController {
         model.addAttribute("tomorrow", AuctionDay.of(today().plusDays(1)));
     }
 
-    private static String toLogin(String next) {
-        return "redirect:/auction/login?next=" + next;
+    private static final String TOO_MANY = "この接続元からの参加が多すぎます。明日もう一度お試しください。";
+
+    /**
+     * 遊んでいる人の番号。はじめて絵を保存・入札・報告した人には、その場で名前とコインを用意する（登録画面は出さない）。
+     * 見ているだけの人の分は作らない。作りすぎなら null
+     */
+    private Long join(HttpServletRequest request, HttpServletResponse response) {
+        Long userId = login.playerId(request);
+        if (userId != null) {
+            return userId;
+        }
+        if (!guestLimiter.tryAcquire(request.getRemoteAddr())) {
+            return null;
+        }
+        AppUser guest = accounts.createGuest();
+        login.rememberGuest(request, response, guest);
+        return guest.getId();
     }
 
     /** トップ：開催中の競り・今日の来場者と流行の色・最近の落札・名画 */
@@ -98,14 +123,11 @@ public class AuctionController {
     /** 描く画面 */
     @GetMapping("/auction/draw")
     public String draw(HttpServletRequest request, Model model) {
-        Long userId = login.currentUserId(request);
-        if (userId == null) {
-            return toLogin("/auction/draw");
-        }
+        Long userId = login.playerId(request);
         addDays(model);
         model.addAttribute("palette", Palette.COLORS);
         model.addAttribute("prompts", PROMPTS);
-        model.addAttribute("remaining", artworks.remainingToday(userId));
+        model.addAttribute("remaining", userId == null ? artworks.getDailyLimit() : artworks.remainingToday(userId));
         model.addAttribute("dailyLimit", artworks.getDailyLimit());
         model.addAttribute("titleMax", ArtworkService.TITLE_MAX);
         return "auction/draw";
@@ -115,10 +137,10 @@ public class AuctionController {
     @PostMapping("/auction/artworks")
     public ResponseEntity<Map<String, Object>> create(@RequestParam(defaultValue = "") String title,
                                                       @RequestParam(name = "image", required = false) MultipartFile image,
-                                                      HttpServletRequest request) throws IOException {
-        Long userId = login.currentUserId(request);
+                                                      HttpServletRequest request, HttpServletResponse response) throws IOException {
+        Long userId = join(request, response);
         if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "ログインが切れました。もう一度ログインしてください。"));
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("error", TOO_MANY));
         }
         try {
             Artwork a = artworks.create(userId, title, image == null ? null : image.getBytes());
@@ -132,7 +154,7 @@ public class AuctionController {
     @GetMapping("/auction/artworks/{id:\\d+}")
     public String artwork(@PathVariable Long id, HttpServletRequest request, Model model) {
         Artwork a = artworks.find(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        Long userId = login.currentUserId(request);
+        Long userId = login.playerId(request);
         addDays(model);
         Day today = (Day) model.getAttribute("today");
         Day tomorrow = (Day) model.getAttribute("tomorrow");
@@ -175,10 +197,7 @@ public class AuctionController {
     public String sell(@PathVariable Long id, @RequestParam(defaultValue = "0") long startPrice,
                        @RequestParam(defaultValue = "MINUTES_3") String length,
                        HttpServletRequest request, RedirectAttributes redirect) {
-        Long userId = login.currentUserId(request);
-        if (userId == null) {
-            return toLogin("/auction/artworks/" + id);
-        }
+        Long userId = login.playerId(request);
         try {
             AuctionLot lot = artworks.sell(userId, id, startPrice, Length.of(length));
             redirect.addFlashAttribute("notice", "競りを始めました。収集家が来るのを待ちましょう。");
@@ -190,10 +209,12 @@ public class AuctionController {
     }
 
     @PostMapping("/auction/artworks/{id:\\d+}/report")
-    public String report(@PathVariable Long id, HttpServletRequest request, RedirectAttributes redirect) {
-        Long userId = login.currentUserId(request);
+    public String report(@PathVariable Long id, HttpServletRequest request, HttpServletResponse response,
+                         RedirectAttributes redirect) {
+        Long userId = join(request, response);
         if (userId == null) {
-            return toLogin("/auction/artworks/" + id);
+            redirect.addFlashAttribute("error", TOO_MANY);
+            return "redirect:/auction/artworks/" + id;
         }
         artworks.report(userId, id);
         redirect.addFlashAttribute("notice", "報告しました。管理人が確認します。");
@@ -226,13 +247,13 @@ public class AuctionController {
     /** 入札する（画面の JavaScript から。答えは JSON） */
     @PostMapping(value = "/auction/lots/{id:\\d+}/bid", headers = "X-Requested-With=fetch")
     public ResponseEntity<Map<String, Object>> bidJson(@PathVariable Long id, @RequestParam(defaultValue = "0") long amount,
-                                                       HttpServletRequest request) {
-        Long userId = login.currentUserId(request);
+                                                       HttpServletRequest request, HttpServletResponse response) {
+        Long userId = join(request, response);
         Map<String, Object> body = new LinkedHashMap<>();
         if (userId == null) {
             body.put("ok", false);
-            body.put("message", "入札するにはログインしてください。");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+            body.put("message", TOO_MANY);
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
         }
         BidOutcome outcome = placeBid(userId, id, amount);
         body.put("ok", outcome != null && outcome.ok());
@@ -244,10 +265,11 @@ public class AuctionController {
     /** 入札する（JavaScript が動かないときのフォームから。画面を出し直す） */
     @PostMapping("/auction/lots/{id:\\d+}/bid")
     public String bid(@PathVariable Long id, @RequestParam(defaultValue = "0") long amount,
-                      HttpServletRequest request, RedirectAttributes redirect) {
-        Long userId = login.currentUserId(request);
+                      HttpServletRequest request, HttpServletResponse response, RedirectAttributes redirect) {
+        Long userId = join(request, response);
         if (userId == null) {
-            return toLogin("/auction/lots/" + id);
+            redirect.addFlashAttribute("error", TOO_MANY);
+            return "redirect:/auction/lots/" + id;
         }
         BidOutcome outcome = placeBid(userId, id, amount);
         redirect.addFlashAttribute(outcome != null && outcome.ok() ? "notice" : "error", message(outcome));
@@ -258,6 +280,8 @@ public class AuctionController {
         if (!bidLimiter.tryAcquire("u" + userId)) {
             return null;
         }
+        // はじめての入札なら、先に最初のコインを渡しておく
+        coins.greet(userId);
         return engine.bid(userId, lotId, amount);
     }
 
@@ -268,9 +292,9 @@ public class AuctionController {
     /** マイページ：コイン・入札中・出品中・持っている絵・描いた絵・コインの記録 */
     @GetMapping("/auction/me")
     public String me(HttpServletRequest request, Model model) {
-        Long userId = login.currentUserId(request);
+        Long userId = login.playerId(request);
         if (userId == null) {
-            return toLogin("/auction/me");
+            return "auction/me-empty";
         }
         model.addAttribute("leading", views.leading(userId));
         model.addAttribute("selling", views.selling(userId));
@@ -279,6 +303,22 @@ public class AuctionController {
         model.addAttribute("ledger", coins.recent(userId));
         model.addAttribute("remaining", artworks.remainingToday(userId));
         return "auction/me";
+    }
+
+    /** 登録なしで遊んでいる人が、自分の名前を変える */
+    @PostMapping("/auction/me/name")
+    public String rename(@RequestParam(defaultValue = "") String displayName, HttpServletRequest request,
+                         RedirectAttributes redirect) {
+        Long userId = login.playerId(request);
+        if (userId != null) {
+            try {
+                accounts.renameGuest(userId, displayName);
+                redirect.addFlashAttribute("notice", "名前を変えました。");
+            } catch (SignupException e) {
+                redirect.addFlashAttribute("error", e.getMessage());
+            }
+        }
+        return "redirect:/auction/me";
     }
 
     /** ほかの人のページ：持っている絵・描いた絵 */

@@ -118,7 +118,7 @@
             </ol>
         </section>
 
-        <form class="report-form" th:if="${me != null and !mine}" th:action="@{/auction/artworks/{id}/report(id=${w.id})}" method="post">
+        <form class="report-form" th:unless="${mine}" th:action="@{/auction/artworks/{id}/report(id=${w.id})}" method="post">
             <button type="submit" class="link-button" onclick="return confirm('この絵を不適切な絵として報告しますか？')">不適切な絵として報告する</button>
         </form>
     </div>

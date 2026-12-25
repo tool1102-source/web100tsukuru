@@ -32,6 +32,10 @@ import java.util.Optional;
  * 中身は「利用者の番号.期限.署名」。署名の鍵はサーバーだけが持つ（AppSecret）。
  * パスワードの BCrypt の値も署名に混ぜるので、パスワードが変われば古い Cookie は使えなくなる。
  * Cookie は SameSite=Lax なので、よそのサイトから投票などを送らせても付いていかない。
+ *
+ * 「らくがきオークション」は登録なしで遊べる。その人（ゲスト）は別の Cookie（auction_guest）で覚え、
+ * playerId でだけ分かるようにする。投票所が使う currentUserId では、ログインしていない人のまま
+ * （登録なしで投票券を増やせないように）。
  */
 @Component
 public class VoteLogin {
@@ -39,6 +43,9 @@ public class VoteLogin {
     private static final String SESSION_KEY = "voteUserId";
     private static final String COOKIE = "vote_login";
     private static final Duration LIFETIME = Duration.ofDays(90);
+    private static final String GUEST_SESSION_KEY = "auctionGuestId";
+    private static final String GUEST_COOKIE = "auction_guest";
+    private static final Duration GUEST_LIFETIME = Duration.ofDays(365);
     private static final String SECRET_NAME = "vote-login";
 
     private final AppSecretRepository secrets;
@@ -55,14 +62,30 @@ public class VoteLogin {
 
     /** ログインしている人の番号（していなければ null）。Cookie しかなければ、セッションにも入れ直す */
     public Long currentUserId(HttpServletRequest request) {
+        return remembered(request, SESSION_KEY, COOKIE, false);
+    }
+
+    /** オークションで遊んでいる人の番号。ログインしていればその人、していなければゲスト（まだ何もしていなければ null） */
+    public Long playerId(HttpServletRequest request) {
+        Long userId = currentUserId(request);
+        return userId != null ? userId : remembered(request, GUEST_SESSION_KEY, GUEST_COOKIE, true);
+    }
+
+    private Long remembered(HttpServletRequest request, String sessionKey, String cookieName, boolean guest) {
         HttpSession session = request.getSession(false);
-        Object id = session == null ? null : session.getAttribute(SESSION_KEY);
+        Object id = session == null ? null : session.getAttribute(sessionKey);
         if (id instanceof Long userId) {
             return userId;
         }
-        Optional<Long> fromCookie = readCookie(request);
-        fromCookie.ifPresent(userId -> request.getSession(true).setAttribute(SESSION_KEY, userId));
+        Optional<Long> fromCookie = readCookie(request, cookieName, guest);
+        fromCookie.ifPresent(userId -> request.getSession(true).setAttribute(sessionKey, userId));
         return fromCookie.orElse(null);
+    }
+
+    /** ゲストとして覚える */
+    public void rememberGuest(HttpServletRequest request, HttpServletResponse response, AppUser guest) {
+        request.getSession(true).setAttribute(GUEST_SESSION_KEY, guest.getId());
+        writeCookie(response, GUEST_COOKIE, signed(guest, GUEST_LIFETIME), GUEST_LIFETIME);
     }
 
     public void login(HttpServletRequest request, HttpServletResponse response, AppUser user) {
@@ -72,9 +95,12 @@ public class VoteLogin {
             request.changeSessionId();
         }
         request.getSession(true).setAttribute(SESSION_KEY, user.getId());
-        long expires = Instant.now().plus(LIFETIME).getEpochSecond();
-        String payload = user.getId() + "." + expires;
-        writeCookie(response, payload + "." + sign(payload, user.getPasswordHash()), LIFETIME);
+        writeCookie(response, COOKIE, signed(user, LIFETIME), LIFETIME);
+    }
+
+    private String signed(AppUser user, Duration lifetime) {
+        String payload = user.getId() + "." + Instant.now().plus(lifetime).getEpochSecond();
+        return payload + "." + sign(payload, user.getPasswordHash());
     }
 
     public void logout(HttpServletRequest request, HttpServletResponse response) {
@@ -82,15 +108,15 @@ public class VoteLogin {
         if (session != null) {
             session.removeAttribute(SESSION_KEY);
         }
-        writeCookie(response, "", Duration.ZERO);
+        writeCookie(response, COOKIE, "", Duration.ZERO);
     }
 
-    private Optional<Long> readCookie(HttpServletRequest request) {
+    private Optional<Long> readCookie(HttpServletRequest request, String name, boolean guest) {
         if (request.getCookies() == null) {
             return Optional.empty();
         }
         for (Cookie cookie : request.getCookies()) {
-            if (!COOKIE.equals(cookie.getName())) {
+            if (!name.equals(cookie.getName())) {
                 continue;
             }
             String[] parts = cookie.getValue().split("\\.");
@@ -104,7 +130,8 @@ public class VoteLogin {
                     return Optional.empty();
                 }
                 Optional<AppUser> user = accounts.find(userId);
-                if (user.isEmpty()) {
+                // ゲストの Cookie をログインの Cookie に写しても、ログインしたことにはしない
+                if (user.isEmpty() || user.get().isGuest() != guest) {
                     return Optional.empty();
                 }
                 String expected = sign(parts[0] + "." + parts[1], user.get().getPasswordHash());
@@ -118,8 +145,8 @@ public class VoteLogin {
         return Optional.empty();
     }
 
-    private void writeCookie(HttpServletResponse response, String value, Duration maxAge) {
-        ResponseCookie cookie = ResponseCookie.from(COOKIE, value)
+    private void writeCookie(HttpServletResponse response, String name, String value, Duration maxAge) {
+        ResponseCookie cookie = ResponseCookie.from(name, value)
                 .path("/")
                 .maxAge(maxAge)
                 .httpOnly(true)
