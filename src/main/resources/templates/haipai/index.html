@@ -82,6 +82,13 @@
 
 <script th:src="@{/js/play.js}" data-site="haipai"></script>
 <script th:src="@{/js/haipai/engine.js}"></script>
-<script type="module" th:src="@{/js/haipai/game.js}"></script>
+<!-- 3Dの部品は無料の配布元から読む（うちの通信量の上限が月5GBのため）。読めなかったときは ?own=1 を付けて1度だけ開き直し、自分の所の部品を使う -->
+<script type="importmap" th:if="${param.own == null}">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js":"sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo"}}</script>
+<script type="importmap" th:if="${param.own != null}">{"imports":{"three":"/js/haipai/vendor/three.module.js","cannon-es":"/js/haipai/vendor/cannon-es.js"}}</script>
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin="anonymous" integrity="sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+">
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB">
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js" crossorigin="anonymous" integrity="sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo">
+<script>function own3d() { var u = new URL(location.href); if (u.searchParams.has('own')) return; u.searchParams.set('own', '1'); location.replace(u); }</script>
+<script type="module" th:src="@{/js/haipai/game.js}" onerror="own3d()"></script>
 </body>
 </html>

@@ -27,16 +27,20 @@
 </main>
 
 <!-- 先にまとめて読み始める（順番に読みに行くと、その分始まるのが遅くなる） -->
-<link rel="modulepreload" href="/js/nigero/core.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/stick.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/people.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/poses.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/stadium.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/view.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/sound.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/paper.js?v=f7eb6c8c9b">
-<link rel="modulepreload" href="/js/nigero/vendor/three.module.js">
-<link rel="modulepreload" href="/js/nigero/vendor/three.core.js">
-<script type="module" th:src="@{/js/nigero/game.js}"></script>
+<!-- 3Dの部品は無料の配布元から読む（うちの通信量の上限が月5GBのため）。読めなかったときは ?own=1 を付けて1度だけ開き直し、自分の所の部品を使う -->
+<script type="importmap" th:if="${param.own == null}">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js":"sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+"}}</script>
+<script type="importmap" th:if="${param.own != null}">{"imports":{"three":"/js/nigero/vendor/three.module.js"}}</script>
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin="anonymous" integrity="sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+">
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB">
+<script>function own3d() { var u = new URL(location.href); if (u.searchParams.has('own')) return; u.searchParams.set('own', '1'); location.replace(u); }</script>
+<link rel="modulepreload" href="/js/nigero/core.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/stick.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/people.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/poses.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/stadium.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/view.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/sound.js?v=f2622bd1ae">
+<link rel="modulepreload" href="/js/nigero/paper.js?v=f2622bd1ae">
+<script type="module" th:src="@{/js/nigero/game.js}" onerror="own3d()"></script>
 </body>
 </html>

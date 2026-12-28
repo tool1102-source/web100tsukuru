@@ -2,8 +2,8 @@
 // 配牌ガチャ（12/6）。引くたびに親の配牌14枚を1回配る。手の形がそのままレア度（天和＝虹）。
 // 人気のガチャの作り（C:\Claude\knowledge\gacha_pull_presentation.md）：色の予告 → 自分の手で開ける → 最後に昇格 → 当たりは飛ばしても止まる
 // three.js r187（vendor/three.module.js、MIT）・cannon-es（vendor/cannon-es.js、MIT）。麻雀の計算は mj-engine.js（window.MJ）
-import * as THREE from './vendor/three.module.js';
-import * as CANNON from './vendor/cannon-es.js';
+import * as THREE from 'three';
+import * as CANNON from 'cannon-es';
 
 const MJ = window.MJ;
 const Q = new URLSearchParams(location.search);

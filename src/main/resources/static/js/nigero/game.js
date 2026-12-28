@@ -1,10 +1,10 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の game.js を tools/to-web100.js で写したもの
 // 流れ：蹴る → ゴール → 走る → 潰れる → 新聞 → もういちど
-import * as C from './core.js?v=f7eb6c8c9b';
-import {createStick, stickDown, stickMove, stickUp, takePath, STICK_R} from './stick.js?v=f7eb6c8c9b';
-import {createView} from './view.js?v=f7eb6c8c9b';
-import {createSound} from './sound.js?v=f7eb6c8c9b';
-import {drawPaper, shareText, shareCode} from './paper.js?v=f7eb6c8c9b';
+import * as C from './core.js?v=f2622bd1ae';
+import {createStick, stickDown, stickMove, stickUp, takePath, STICK_R} from './stick.js?v=f2622bd1ae';
+import {createView} from './view.js?v=f2622bd1ae';
+import {createSound} from './sound.js?v=f2622bd1ae';
+import {drawPaper, shareText, shareCode} from './paper.js?v=f2622bd1ae';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;

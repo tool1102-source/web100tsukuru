@@ -1,9 +1,9 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の view.js を tools/to-web100.js で写したもの
 // 絵：競技場・人・カメラ・芝の切れはし。ゲームの状態（core.js）を受け取って描くだけ
-import * as THREE from './vendor/three.module.js';
-import {Crew, dress, HIP, FACE, NP} from './people.js?v=f7eb6c8c9b';
-import * as Q from './poses.js?v=f7eb6c8c9b';
-import {buildStadium} from './stadium.js?v=f7eb6c8c9b';
+import * as THREE from 'three';
+import {Crew, dress, HIP, FACE, NP} from './people.js?v=f2622bd1ae';
+import * as Q from './poses.js?v=f2622bd1ae';
+import {buildStadium} from './stadium.js?v=f2622bd1ae';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k, ease = u => u * u * (3 - 2 * u);
 const TAU = Math.PI * 2;

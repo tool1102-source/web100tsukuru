@@ -1,6 +1,6 @@
 // No.009「ゴールを決めたら逃げろ」。試作 C:\Claude\goal-nige の people.js を tools/to-web100.js で写したもの
 // 人の形。全員を部品ごとにまとめて描く（InstancedMesh）。姿勢は数字の並びで持ち、なめらかに次の姿勢へ移す
-import * as THREE from './vendor/three.module.js';
+import * as THREE from 'three';
 
 export const HIP = 0.74, HEAD_R = 0.37;
 const THIGH = 0.34, SHIN = 0.36, UPPER = 0.27, FORE = 0.25, TORSO = 0.56;

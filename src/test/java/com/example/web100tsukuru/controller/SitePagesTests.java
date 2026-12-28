@@ -310,18 +310,13 @@ class SitePagesTests {
                 .andExpect(content().string(containsString("<main class=\"haipai-stage\">")))
                 .andExpect(content().string(containsString("/css/haipai")))
                 .andExpect(content().string(matchesPattern("(?s).*/js/haipai/engine-[0-9a-f]{32}\\.js.*")))
-                .andExpect(content().string(matchesPattern("(?s).*<script type=\"module\" src=\"/js/haipai/game-[0-9a-f]{32}\\.js\">.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<script type=\"module\" src=\"/js/haipai/game-[0-9a-f]{32}\\.js\" onerror=\"own3d\\(\\)\">.*")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/haipai\">")))
                 .andExpect(content().string(not(containsString("adsbygoogle"))))
                 .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
                 .andExpect(content().string(not(containsString("class=\"site-header\""))));
-        // game.js は同じ所の vendor/ から three.js と cannon-es を読む（版の印の無い名前のまま）
-        mvc.perform(get("/js/haipai/game.js")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("from './vendor/three.module.js'")));
         mvc.perform(get("/js/haipai/engine.js")).andExpect(status().isOk());
-        mvc.perform(get("/js/haipai/vendor/three.module.js")).andExpect(status().isOk());
-        mvc.perform(get("/js/haipai/vendor/three.core.js")).andExpect(status().isOk());
-        mvc.perform(get("/js/haipai/vendor/cannon-es.js")).andExpect(status().isOk());
+        部品の読み方("haipai", java.util.Map.of("three", "three.module.js", "cannon-es", "cannon-es.js"), java.util.List.of("three.core.js", "cannon-es.js"), java.util.List.of("game"));
         mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/haipai</loc>")));
         assertThat(GlobalModelAttributes.siteOf("/haipai")).isEqualTo("haipai");
         assertThat(GlobalModelAttributes.siteOf("/haipaix")).isEqualTo("hub");
@@ -337,7 +332,7 @@ class SitePagesTests {
                 .andExpect(content().string(containsString("<canvas id=\"g3d\"")))
                 .andExpect(content().string(containsString("<main class=\"nigero-stage\">")))
                 .andExpect(content().string(containsString("/css/nigero")))
-                .andExpect(content().string(matchesPattern("(?s).*<script type=\"module\" src=\"/js/nigero/game-[0-9a-f]{32}\\.js\">.*")))
+                .andExpect(content().string(matchesPattern("(?s).*<script type=\"module\" src=\"/js/nigero/game-[0-9a-f]{32}\\.js\" onerror=\"own3d\\(\\)\">.*")))
                 .andExpect(content().string(containsString("<link rel=\"canonical\" href=\"https://web100tsukuru.com/nigero\">")))
                 .andExpect(content().string(not(containsString("adsbygoogle"))))
                 .andExpect(content().string(not(containsString("fonts.googleapis.com"))))
@@ -350,16 +345,72 @@ class SitePagesTests {
         for (String f : new java.util.ArrayList<>(preload)) {
             mvc.perform(get(f)).andExpect(status().isOk());
         }
-        for (String f : java.util.List.of("game", "view", "people", "poses", "stadium", "paper", "sound", "stick", "core")) {
+        var files = java.util.List.of("game", "view", "people", "poses", "stadium", "paper", "sound", "stick", "core");
+        for (String f : files) {
             String js = mvc.perform(get("/js/nigero/" + f + ".js")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
             var i = java.util.regex.Pattern.compile("(?m)^import .*from '\\./([^']+)';").matcher(js);
             while (i.find()) imported.add("/js/nigero/" + i.group(1));
         }
-        imported.add("/js/nigero/vendor/three.core.js"); // three.module.js が読む
         assertThat(preload).isEqualTo(imported);
+        部品の読み方("nigero", java.util.Map.of("three", "three.module.js"), java.util.List.of("three.core.js"), files);
         mvc.perform(get("/sitemap.xml")).andExpect(content().string(containsString("https://web100tsukuru.com/nigero</loc>")));
         assertThat(GlobalModelAttributes.siteOf("/nigero")).isEqualTo("nigero");
         assertThat(GlobalModelAttributes.siteOf("/nigerox")).isEqualTo("hub");
+    }
+
+    /**
+     * 3Dの部品（three.js など）の読み方。ふだんは無料の配布元から、中身の印（integrity）を付けて読む。?own=1 なら自分の所の vendor/ から読む。
+     * @param own  js が使う名前 → 自分の所のファイル
+     * @param same 配布元の物と自分の所の物が、1文字も違わないはずのファイル
+     */
+    private void 部品の読み方(String site, java.util.Map<String, String> own, java.util.List<String> same, java.util.List<String> js) throws Exception {
+        String mapTag = "<script type=\"importmap\">", dir = "/js/" + site + "/vendor/";
+        String far = mvc.perform(get("/" + site)).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String near = mvc.perform(get("/" + site).param("own", "1")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        for (String html : java.util.List.of(far, near)) {
+            // 地図は1つだけで、どのモジュールの読み込みよりも前（後だと無視するブラウザがある）
+            int at = html.indexOf(mapTag);
+            assertThat(at).isPositive();
+            assertThat(html.indexOf(mapTag, at + 1)).isNegative();
+            for (String k : java.util.List.of("rel=\"modulepreload\"", "<script type=\"module\"")) {
+                int i = html.indexOf(k);
+                if (i >= 0) assertThat(at).isLessThan(i);
+            }
+            assertThat(html).contains("function own3d()");
+        }
+        String farMap = far.substring(far.indexOf(mapTag), far.indexOf("</script>", far.indexOf(mapTag)));
+        String nearMap = near.substring(near.indexOf(mapTag), near.indexOf("</script>", near.indexOf(mapTag)));
+        assertThat(near).doesNotContain("cdn.jsdelivr.net");
+        for (var e : own.entrySet()) {
+            assertThat(farMap).contains("\"" + e.getKey() + "\":\"https://cdn.jsdelivr.net/npm/");
+            assertThat(nearMap).contains("\"" + e.getKey() + "\":\"" + dir + e.getValue() + "\"");
+            mvc.perform(get(dir + e.getValue())).andExpect(status().isOk());
+        }
+        // 配布元の住所は、版を決め打ちにして、地図にも先読みにも同じ中身の印を付ける
+        var urls = new java.util.TreeSet<String>();
+        var m = java.util.regex.Pattern.compile("https://cdn\\.jsdelivr\\.net/npm/[^\"]+").matcher(far);
+        while (m.find()) urls.add(m.group());
+        assertThat(urls).isNotEmpty();
+        for (String u : urls) {
+            assertThat(u).matches("https://cdn\\.jsdelivr\\.net/npm/[a-z-]+@\\d+\\.\\d+\\.\\d+/.+\\.js");
+            var i = java.util.regex.Pattern.compile("\"" + java.util.regex.Pattern.quote(u) + "\":\"(sha384-[^\"]+)\"").matcher(farMap);
+            assertThat(i.find()).as(u + " に中身の印がある").isTrue();
+            assertThat(far).contains("href=\"" + u + "\" crossorigin=\"anonymous\" integrity=\"" + i.group(1) + "\"");
+            for (String f : same) {
+                if (!u.endsWith("/" + f)) continue;
+                String body = mvc.perform(get(dir + f)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8).replace("\r\n", "\n");
+                byte[] sum = java.security.MessageDigest.getInstance("SHA-384").digest(body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                assertThat(i.group(1)).as(f + " は自分の所の写しと同じ中身").isEqualTo("sha384-" + java.util.Base64.getEncoder().encodeToString(sum));
+            }
+        }
+        for (String f : same) assertThat(urls).anyMatch(u -> u.endsWith("/" + f));
+        // js が名前で読む部品は、どれも地図に載っている。vendor/ を直に読む所は残っていない
+        for (String f : js) {
+            String src = mvc.perform(get("/js/" + site + "/" + f + ".js")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+            assertThat(src).doesNotContain("/vendor/");
+            var i = java.util.regex.Pattern.compile("(?m)^import .*from '([^./'][^']*)';").matcher(src);
+            while (i.find()) assertThat(own).containsKey(i.group(1));
+        }
     }
 
     @Test
