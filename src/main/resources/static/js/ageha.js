@@ -6,10 +6,11 @@
     // 動きを減らす設定の人には、画面のゆれと光を弱める
     const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const FONT = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif';
-    let W = 0, H = 0, DPR = 1;
+    let W = 0, H = 0, DPR = 1, FOOT = 0; // FOOT は、X の中で開いたときに X のボタンが重なる下の空き（CSS の --foot）
 
     function resize() {
         DPR = Math.min(2, window.devicePixelRatio || 1);
+        FOOT = parseFloat(getComputedStyle(cv).getPropertyValue('--foot')) || 0;
         const r = cv.getBoundingClientRect();
         W = r.width;
         H = r.height;
@@ -871,10 +872,12 @@
             outlinedText('降ってくる火の粉から、アゲハ蝶を守ろう', W / 2, H * 0.21, 16, '#ffffff');
             if (S.high > 0) outlinedText('ハイスコア ' + S.high.toLocaleString('ja-JP'), W / 2, H * 0.26, 15, '#ffd84d');
             if (W100.rival) outlinedText('相手の記録 ' + W100.record, W / 2, H * (S.high > 0 ? 0.31 : 0.27), 22, '#ffe066');
+            // 遊び方の文は、X のボタンが重なる下の空き（FOOT）より上に。背の低い画面では、行の間を詰めずに下から順に置く
+            const low = H - FOOT, line = (k, px) => low < 640 ? low - px : low * k;
             const beat = 1 + 0.06 * Math.sin(now / 200);
-            outlinedText('タップしてスタート', W / 2, H * 0.86, Math.round(22 * beat), '#ffffff');
-            outlinedText('指で光の盾を動かして、火の粉を受け止める', W / 2, H * 0.915, 14, '#dfe6ff');
-            outlinedText('盾は受けるたびに焦げて、欠けていく', W / 2, H * 0.95, 13, '#dfe6ff');
+            outlinedText('タップしてスタート', W / 2, line(0.86, 56), Math.round(22 * beat), '#ffffff');
+            outlinedText('指で光の盾を動かして、火の粉を受け止める', W / 2, line(0.915, 31), 14, '#dfe6ff');
+            outlinedText('盾は受けるたびに焦げて、欠けていく', W / 2, line(0.95, 12), 13, '#dfe6ff');
             return;
         }
         // アゲハ蝶の残り（羽の印）

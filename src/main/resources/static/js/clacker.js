@@ -9,17 +9,32 @@
     // 動きを減らす設定の人には、画面のゆれ・ズーム・光を弱める
     const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const FONT = 'system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif';
-    let W = 0, H = 0, DPR = 1;
+    // W・H・手・ひも・玉は「盤面の長さ」。背の低い画面（X の中で開いた小さい iPhone など）では、上の点数から下で鳴る玉、
+    // その下の遊び方の文までが全部入るように、盤面ごと Z 倍に縮めて描く。Q は点数などの文字の縮め方（読めるように、盤面ほどは縮めない）
+    // FOOT は、X の中で開いたときに X のボタンが重なる下の空き（CSS の --foot を盤面の長さにしたもの）
+    let W = 0, H = 0, DPR = 1, Z = 1, Q = 1, FOOT = 0;
+    // 上の表示の下の端／手から玉の端まで（ひも150＋玉24）／手を上下にふる幅／はじめの画面の遊び方の文の高さ
+    const HUD_LOW = 136, BALL_REACH = 174, SWING = 110, HOWTO = 72;
 
     function resize() {
         DPR = Math.min(2, window.devicePixelRatio || 1);
-        const r = cv.getBoundingClientRect();
-        W = r.width;
-        H = r.height;
-        cv.width = fxc.width = Math.round(W * DPR);
-        cv.height = fxc.height = Math.round(H * DPR);
+        const r = cv.getBoundingClientRect(), foot = parseFloat(getComputedStyle(cv).getPropertyValue('--foot')) || 0;
+        // 使える高さに、上の表示（Q 倍）と、玉の届く長さ2つ分＋手をふる幅（Z 倍）が入る縮め方。はじめの画面では、手をふる幅の代わりに遊び方の文が入る
+        const room = r.height - foot - HUD_LOW / 2, world = HUD_LOW / 2 + BALL_REACH * 2;
+        Z = Math.max(0.4, Math.min(1, room / (world + SWING), (room - HOWTO) / world));
+        Q = (1 + Z) / 2;
+        W = r.width / Z;
+        H = r.height / Z;
+        FOOT = foot / Z;
+        cv.width = fxc.width = Math.round(r.width * DPR);
+        cv.height = fxc.height = Math.round(r.height * DPR);
     }
-    window.addEventListener('resize', resize);
+    const hud = v => v * Q / Z; // 上の表示の中での長さを、盤面の長さにする
+    window.addEventListener('resize', () => {
+        resize();
+        // 縮め方が変わると盤面の広さも変わるので、はじめの画面では手と玉を真ん中へ置き直す
+        if (S.mode === 'title') resetPhysics();
+    });
     resize();
 
     // web100 の中では、シェアの URL と遊ばれた数を play.js に任せる（試作では何もしない）
@@ -250,11 +265,13 @@
     const isFever = () => S.mode === 'play' && S.alt >= RULE.feverAt;
 
     // 手を上げられる限り（ひもの長さ＋玉の大きさの分だけ、上の点数表示から離す）
-    const handTop = () => Math.max(H * 0.3, 310);
+    const handTop = () => Math.max(H * 0.3, hud(HUD_LOW) + BALL_REACH);
+    const handLimits = () => [Math.min(handTop(), H * 0.7), H * 0.85];
 
     function resetPhysics() {
         hand.x = hand.tx = W / 2;
-        hand.y = hand.ty = Math.round(Math.max(H * 0.5, Math.min(handTop(), H * 0.7)));
+        // はじめは、さがった玉の下に遊び方の文が入る高さ
+        hand.y = hand.ty = Math.round(Math.max(Math.min(H * 0.5, H - FOOT - HOWTO / Z - BALL_REACH), handLimits()[0]));
         hand.vx = hand.vy = 0;
         // こぶしは輪っかの上（輪っかを上からつまむ）。勢いが足りず、ひもがたるんで落ちてきた玉が当たる
         phys = createClacker(hand, {fist: {dx: 0, dy: -31, r: 28}});
@@ -315,7 +332,7 @@
     function coins(x, y, n, now) {
         for (let i = 0; i < n; i++) {
             const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, sp = 260 + Math.random() * 460;
-            P.push({kind: 'coin', layer: 'top', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 1400, drag: 4, t: now + i * 16, life: 780, size: 9, rot: Math.random() * 6.28, tx: W / 2, ty: 30});
+            P.push({kind: 'coin', layer: 'top', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 1400, drag: 4, t: now + i * 16, life: 780, size: 9, rot: Math.random() * 6.28, tx: W / 2, ty: hud(30)});
         }
         if (P.length > 900) P.splice(0, P.length - 900);
     }
@@ -576,7 +593,7 @@
             coins(x, y, Math.min(10, 1 + Math.floor(pts / 25)), now);
             S.bank.push({at: now + 760, pts});
             ching(0.76);
-        } else if (S.bottoms === RULE.bottomRepeat) addFx(W / 2, 156, '下ばかり！ 上でも鳴らそう', 'hint', now);
+        } else if (S.bottoms === RULE.bottomRepeat) addFx(W / 2, hud(HUD_LOW) + 20, '下ばかり！ 上でも鳴らそう', 'hint', now);
         // 節目
         if (e.top && !S.firstTop) {
             S.firstTop = true;
@@ -619,7 +636,7 @@
         S.shake = Math.max(S.shake, 14);
         flash('#ff3b30', 0.4, now);
         // 減ったハートが砕ける
-        burst(26 + S.hp * 32, 28, 16, {kind: 'shard', layer: 'top', speed: [150, 420], life: 700, size: 6, g: 1400, color: '#ff3b30'}, now);
+        burst(hud(26 + S.hp * 32), hud(28), 16, {kind: 'shard', layer: 'top', speed: [150, 420], life: 700, size: 6, g: 1400, color: '#ff3b30'}, now);
         S.rings.push({x: hand.x, y: hand.y - 31, t: now, r0: 20, r1: 90, life: 300, color: '#ff3b30'});
         if (!final) addFx(hand.x + 44, hand.y - 60, 'いたっ！', 'big', now);
         if (S.hp <= 0) endGame(now);
@@ -630,7 +647,7 @@
     let grab = null;
     function point(e) {
         const r = cv.getBoundingClientRect();
-        return [e.clientX - r.left, e.clientY - r.top];
+        return [(e.clientX - r.left) / Z, (e.clientY - r.top) / Z];
     }
     function beginGrab(e) {
         const [x, y] = point(e);
@@ -641,7 +658,8 @@
         const [x, y] = point(e);
         hand.tx = Math.max(50, Math.min(W - 50, x + grab.dx));
         // 上で鳴らした玉が上の点数表示に重ならない高さまで
-        hand.ty = Math.max(Math.min(handTop(), H * 0.7), Math.min(H * 0.85, y + grab.dy));
+        const [top, bottom] = handLimits();
+        hand.ty = Math.max(top, Math.min(bottom, y + grab.dy));
     }
     cv.addEventListener('pointerdown', e => {
         e.preventDefault();
@@ -677,7 +695,7 @@
         if (S.mode === 'play' && !S.gustWarn && now > S.nextGust - 1000) {
             S.gustWarn = now;
             S.gustDir = rnd() < 0.5 ? -1 : 1;
-            addFx(W / 2, 156, S.gustDir > 0 ? '突風 →' : '← 突風', 'warn', now);
+            addFx(W / 2, hud(HUD_LOW) + 20, S.gustDir > 0 ? '突風 →' : '← 突風', 'warn', now);
         }
         if (S.mode === 'play' && now > S.nextGust) {
             const power = RULE.gustBase + RULE.gustGrow * (now - S.startAt) / 1000;
@@ -854,16 +872,17 @@
     function drawBigCombo(now, fever) {
         if (S.mode !== 'play' || S.alt < 5) return;
         const hit = Math.max(0, 1 - (now - S.lastHit) / 160);
-        const size = Math.round(Math.min(170, W * 0.42) * (1 + 0.12 * hit));
+        const base = Math.min(170, W * 0.42), size = Math.round(base * (1 + 0.12 * hit));
+        const y = Math.min(H * 0.82, H - FOOT - base * 0.78); // 下の「連続」の字まで、X のボタンより上に
         ctx.save();
         ctx.globalAlpha = fever ? 0.55 : 0.22;
         ctx.font = '900 ' + size + 'px ' + FONT;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = fever ? rainbowFill(W / 2 - size, W / 2 + size, now) : '#ffffff';
-        ctx.fillText(String(S.alt), W / 2, H * 0.82);
+        ctx.fillText(String(S.alt), W / 2, y);
         ctx.font = '900 ' + Math.round(size * 0.18) + 'px ' + FONT;
-        ctx.fillText('連続', W / 2, H * 0.82 + size * 0.58);
+        ctx.fillText('連続', W / 2, y + size * 0.58);
         ctx.restore();
     }
 
@@ -878,7 +897,7 @@
             return;
         }
         const k = age / b.life;
-        const size = Math.round(Math.min(40, W * 0.1));
+        const size = Math.round(hud(Math.min(40, W * Z * 0.1)));
         ctx.save();
         ctx.globalAlpha = k > 0.78 ? (1 - k) / 0.22 : 1;
         ctx.translate(W / 2, H * 0.56 - 24 * (1 - Math.min(1, age / 220)) + 14 * k);
@@ -1123,8 +1142,8 @@
                 outlinedText(f.text, f.x, f.y - k * 30, size, paint(f.color, f.x - size * 1.5, f.x + size * 1.5, now));
             } else if (f.kind === 'big') outlinedText(f.text, f.x, f.y - 30 - k * 30, 30, '#fff');
             else if (f.kind === 'small') outlinedText(f.text, f.x + 20, f.y - 30 - k * 30, 20, '#ffe66d');
-            else if (f.kind === 'warn') outlinedText(f.text, f.x, f.y, 34, '#fff');
-            else outlinedText(f.text, f.x, f.y, 18, '#fff');
+            else if (f.kind === 'warn') outlinedText(f.text, f.x, f.y, Math.round(hud(34)), '#fff');
+            else outlinedText(f.text, f.x, f.y, Math.round(hud(18)), '#fff');
             ctx.restore();
         }
     }
@@ -1158,26 +1177,36 @@
         ctx.restore();
     }
 
+    // 文字は、盤面ほどは縮めない（はじめの画面の文は、まったく縮めない）。w・h・foot は、この中での画面の大きさ
     function drawHud(now, fever) {
-        if (S.mode === 'title') {
-            // 金色に光るタイトル
-            const bob = 1 + 0.04 * Math.sin(now / 300);
-            outlinedText('カチカチ！', W / 2, H * 0.1, Math.round(48 * bob), goldFill(W / 2 - 130, W / 2 + 130, now));
-            outlinedText('アメリカンクラッカー', W / 2, H * 0.17, 26, '#ffffff');
-            ctx.fillStyle = '#ffffff';
-            for (let i = 0; i < 5; i++) {
-                ctx.globalAlpha = Math.max(0, Math.sin(now / 260 + i * 1.9));
-                star(ctx, W / 2 + [-140, 130, -100, 150, 0][i], H * 0.1 + [-22, -16, 26, 22, -34][i], 9);
-            }
-            ctx.globalAlpha = 1;
-            if (S.high > 0) outlinedText('ハイスコア ' + S.high.toLocaleString('ja-JP'), W / 2, H * 0.23, 18, '#fff');
-            if (W100.rival) outlinedText('相手の記録 ' + W100.record, W / 2, H * (S.high > 0 ? 0.28 : 0.24), 24, '#ffe066');
-            const beat = 1 + 0.08 * Math.sin(now / 160);
-            outlinedText('タップしてスタート', W / 2, H * 0.86, Math.round(24 * beat), '#fff');
-            outlinedText('手を持って上下にふり、玉を鳴らそう', W / 2, H * 0.915, 16, '#fff');
-            outlinedText('上と下で交互に鳴らすと点が大きくなる', W / 2, H * 0.95, 14, '#fff');
-            return;
+        const title = S.mode === 'title', q = title ? 1 : Q, w = W * Z / q;
+        ctx.save();
+        ctx.scale(q / Z, q / Z);
+        if (title) drawTitle(now, w, H * Z / q, FOOT * Z / q);
+        else drawStatus(now, fever, w, q);
+        ctx.restore();
+    }
+    function drawTitle(now, w, h, foot) {
+        // 金色に光るタイトル
+        const bob = 1 + 0.04 * Math.sin(now / 300);
+        outlinedText('カチカチ！', w / 2, h * 0.1, Math.round(48 * bob), goldFill(w / 2 - 130, w / 2 + 130, now));
+        outlinedText('アメリカンクラッカー', w / 2, h * 0.17, 26, '#ffffff');
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 5; i++) {
+            ctx.globalAlpha = Math.max(0, Math.sin(now / 260 + i * 1.9));
+            star(ctx, w / 2 + [-140, 130, -100, 150, 0][i], h * 0.1 + [-22, -16, 26, 22, -34][i], 9);
         }
+        ctx.globalAlpha = 1;
+        if (S.high > 0) outlinedText('ハイスコア ' + S.high.toLocaleString('ja-JP'), w / 2, h * 0.23, 18, '#fff');
+        if (W100.rival) outlinedText('相手の記録 ' + W100.record, w / 2, h * (S.high > 0 ? 0.28 : 0.24), 24, '#ffe066');
+        // 遊び方の文は、X のボタンが重なる下の空き（foot）より上に。背の低い画面では、行の間を詰めずに下から順に置く
+        const low = h - foot, line = (k, px) => low < 640 ? low - px : low * k;
+        const beat = 1 + 0.08 * Math.sin(now / 160);
+        outlinedText('タップしてスタート', w / 2, line(0.86, 58), Math.round(24 * beat), '#fff');
+        outlinedText('手を持って上下にふり、玉を鳴らそう', w / 2, line(0.915, 32), 16, '#fff');
+        outlinedText('上と下で交互に鳴らすと点が大きくなる', w / 2, line(0.95, 12), 14, '#fff');
+    }
+    function drawStatus(now, fever, w, q) {
         // ハート（減った1つは、ふるえながらふくらんで消える）
         for (let i = 0; i < RULE.hp; i++) {
             const lost = i === S.hp && now - S.ouchAt < 350;
@@ -1199,16 +1228,17 @@
         S.shown += (target - S.shown) * 0.3;
         if (Math.abs(target - S.shown) < 0.5) S.shown = target;
         const pop = Math.max(0, 1 - (now - S.scorePopAt) / 180);
-        outlinedText(Math.round(S.shown).toLocaleString('ja-JP'), W / 2, 30, Math.round(32 + pop * 9), pop > 0 ? goldFill(W / 2 - 80, W / 2 + 80, now) : '#fff');
+        outlinedText(Math.round(S.shown).toLocaleString('ja-JP'), w / 2, 30, Math.round(32 + pop * 9), pop > 0 ? goldFill(w / 2 - 80, w / 2 + 80, now) : '#fff');
         if (S.alt >= 2) {
             const tier = tierOf(S.alt);
             const hit = Math.max(0, 1 - (now - S.lastHit) / 150);
-            outlinedText('上下カンカン ' + S.alt + ' 連続', W / 2, 68, Math.round(22 + hit * 5), paint(TIER[tier], W / 2 - 120, W / 2 + 120, now));
+            outlinedText('上下カンカン ' + S.alt + ' 連続', w / 2, 74, Math.round(22 + hit * 5), paint(TIER[tier], w / 2 - 120, w / 2 + 120, now));
             const beat = fever ? 1 + 0.12 * Math.abs(Math.sin(now / 90)) : 1;
-            outlinedText('×' + multiplier().toFixed(1), W / 2, 98, Math.round(26 * beat), paint(TIER[tier], W / 2 - 40, W / 2 + 40, now));
-            if (fever) outlinedText('フィーバー中！', W / 2, 126, 18, rainbowFill(W / 2 - 70, W / 2 + 70, now));
+            outlinedText('×' + multiplier().toFixed(1), w / 2, 99, Math.round(26 * beat), paint(TIER[tier], w / 2 - 40, w / 2 + 40, now));
+            if (fever) outlinedText('フィーバー中！', w / 2, 126, 18, rainbowFill(w / 2 - 70, w / 2 + 70, now));
         }
-        outlinedText('ハイスコア ' + Math.max(S.high, S.score).toLocaleString('ja-JP'), 14, 60, 13, '#fff', '#111', 'left');
+        // 「連続」の字にかぶらないように、ハートのすぐ下に
+        outlinedText('ハイスコア ' + Math.max(S.high, S.score).toLocaleString('ja-JP'), 14, 50, Math.max(13, 11.5 / q), '#fff', '#111', 'left');
     }
 
     function drawFlash(now) {
@@ -1225,7 +1255,7 @@
 
     function draw(now) {
         const fever = isFever();
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.setTransform(DPR * Z, 0, 0, DPR * Z, 0, 0);
         drawBackground(now, fever);
         ctx.save();
         if (!RM) {
@@ -1256,7 +1286,7 @@
         drawHud(now, fever);
         drawKO();
         drawFlash(now);
-        fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        fctx.setTransform(DPR * Z, 0, 0, DPR * Z, 0, 0);
         fctx.clearRect(0, 0, W, H);
         drawParticles(fctx, now, 'top');
     }
@@ -1360,10 +1390,10 @@
         // 「いったーー！！」（止め絵の瞬間にドンと出る）
         const s = k < 160 ? 3 - 2 * (k / 160) : 1;
         ctx.save();
-        ctx.translate(W / 2 + (k < 700 && !RM ? (Math.random() - 0.5) * 6 : 0), H * 0.8);
+        ctx.translate(W / 2 + (k < 700 && !RM ? (Math.random() - 0.5) * 6 : 0), Math.min(H * 0.8, H - FOOT - 45));
         ctx.rotate(-0.06);
         ctx.scale(s, s);
-        outlinedText('いったーー！！', 0, 0, Math.round(Math.min(58, W * 0.13)), '#ff3b30');
+        outlinedText('いったーー！！', 0, 0, Math.round(hud(Math.min(58, W * Z * 0.13))), '#ff3b30');
         ctx.restore();
     }
 
@@ -1385,7 +1415,8 @@
         },
         draw() { draw(vt); },
         now: () => vt,
-        real: () => fake
+        real: () => fake,
+        view: () => ({Z, Q, W, H, foot: FOOT, top: handLimits()[0], bottom: handLimits()[1]})
     };
 
     resetPhysics();

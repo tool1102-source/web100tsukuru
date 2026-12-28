@@ -1,10 +1,12 @@
 /* No.006「アゲハ蝶と火の粉」：画面いっぱいのミニゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ） */
 body.site-ageha { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; background: #05060f; overscroll-behavior: none; display: flex; flex-direction: column; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; --strip-bg: #05060f; --strip-ink: #ffe9a8; }
 body.site-ageha .hub-strip { flex: none; }
-.ageha-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; }
+.ageha-stage { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; --foot: 0px; }
+/* X の中で開くと、画面の下の約60px に X のボタンが重なる。文とボタンは、その上に収める（JS も --foot を読む） */
+@media (pointer: coarse) and (orientation: portrait) { .ageha-stage { --foot: 62px; } }
 #game { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #mute { position: absolute; top: 10px; right: 10px; z-index: 2; border: 2px solid rgba(255, 255, 255, .6); background: rgba(10, 12, 40, .6); color: #fff; border-radius: 999px; width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
-#over { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: rgba(5, 6, 20, .74); color: #fff; }
+#over { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px 24px calc(24px + var(--foot)); text-align: center; background: rgba(5, 6, 20, .74); color: #fff; }
 #over[hidden] { display: none; }
 #over h2 { margin: 0; font-size: 38px; font-weight: 900; letter-spacing: .08em; }
 #over .lead { margin: 0; font-size: 17px; font-weight: 700; color: #ffe9a8; }
@@ -15,3 +17,11 @@ body.site-ageha .hub-strip { flex: none; }
 #over button { border: 2px solid #fff; border-radius: 999px; padding: 12px 24px; font: 900 18px system-ui, sans-serif; cursor: pointer; }
 #again { background: #ffd84d; color: #111; border-color: #ffd84d !important; }
 #share { background: transparent; color: #fff; }
+/* 背の低い画面（X の中で開いた小さい iPhone・横向き）では、間を詰めてボタンを横に並べ、題から「X でシェア」までを1画面に収める */
+@media (max-height: 560px) {
+    #over { gap: 8px; padding: 8px 16px calc(8px + var(--foot)); }
+    #over h2 { font-size: 32px; line-height: 1.2; }
+    #over .detail { line-height: 1.6; }
+    #over .buttons { grid-template-columns: 1fr 1fr; width: min(340px, 100%); margin-top: 4px; }
+    #over button { padding: 12px 8px; font-size: 17px; }
+}
