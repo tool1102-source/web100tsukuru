@@ -2,14 +2,18 @@
    試作 C:\Claude\haipai-gacha から tools/to-web100.js で作ったもの。直すときは試作を直して流し直す */
 body.site-haipai { margin: 0; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #0d0a1f; overscroll-behavior: none; display: flex; flex-direction: column; color: #fff; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none; --strip-bg: #0d0a1f; --strip-ink: #ffe9a8; }
 body.site-haipai .hub-strip { flex: none; }
+/* 外の枠：戻る帯の下ぜんぶ。--foot は画面の下の空き。縦のスマホで X のアプリの中から開くと、下から60ほどに X のボタンが重なるので、
+   ゲームの枠を48短くして、手牌もボタンもその上に置く（ゲームの側でも下に18以上あけてある）。空きの所には台の絵だけが続く */
+.haipai-frame { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; --foot: 0px; }
+@media (pointer: coarse) and (orientation: portrait) { .haipai-frame { --foot: 48px; } }
 /* 枠：中の「画面に固定」の部品は、この枠の中に固定される（transform と container-type が基準を作る） */
-.haipai-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; transform: translateZ(0); container-type: size; line-height: normal; font-size: 16px; letter-spacing: normal; }
+.haipai-stage { position: absolute; left: 0; right: 0; top: 0; bottom: var(--foot); transform: translateZ(0); container-type: size; line-height: normal; font-size: 16px; letter-spacing: normal; }
 /* web100 の共通の指定（全部の箱を border-box、見出しと段落の余白・行の高さ）は試作に無いので、枠の中ではブラウザの元の値に戻す。
    ゲームの指定で決めている所は、ゲームの指定のほうが強いのでそのまま効く */
 .haipai-stage *, .haipai-stage *::before, .haipai-stage *::after { box-sizing: revert; }
 .haipai-stage :is(h2, h3, p) { margin: revert; line-height: revert; letter-spacing: revert; }
     .haipai-stage { --c: #e9eef3; --font: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif; }
-    .haipai-stage #g3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .haipai-stage #g3d { position: fixed; left: 0; top: 0; width: 100%; height: calc(100% + var(--foot, 0px)); display: block; }
     .haipai-stage #aura { position: fixed; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; transition: opacity .35s; }
     .haipai-stage #flash { position: fixed; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
     .haipai-stage #touch { position: fixed; inset: 0; }
@@ -82,7 +86,7 @@ body.site-haipai .hub-strip { flex: none; }
     .haipai-stage #rays { position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .9s; }
     .haipai-stage #rays.on { opacity: 1; }
     /* 光の筋は game.js で縁をぼかして描いた絵（CSS の円すいの色の変わり目はギザギザになる） */
-    .haipai-stage #rays .r { position: absolute; left: 50%; top: 27%; width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; animation: spin 26s linear infinite; will-change: transform; }
+    .haipai-stage #rays .r { position: absolute; left: 50%; top: calc((100% - var(--foot, 0px)) * .27); width: 120vmax; height: 120vmax; margin: -60vmax 0 0 -60vmax; animation: spin 26s linear infinite; will-change: transform; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .haipai-stage .ring { position: fixed; width: 56px; height: 56px; border-radius: 50%; border: 5px solid #fff; pointer-events: none; }
     .haipai-stage #confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
@@ -98,7 +102,7 @@ body.site-haipai .hub-strip { flex: none; }
     .haipai-stage .thou { background: linear-gradient(180deg, #ff5f95, #c21858); }
     .haipai-stage .back { background: rgba(38, 32, 68, .92); border: 1px solid rgba(255, 255, 255, .3) !important; }
 
-    .haipai-stage .modal { position: fixed; inset: 0; background: #070514; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 14px) 12px 24px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+    .haipai-stage .modal { position: fixed; inset: 0; background: #070514; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 14px) 12px calc(24px + var(--foot, 0px)); -webkit-overflow-scrolling: touch; touch-action: pan-y; }
     .haipai-stage .modal h2 { margin: 4px 0 10px; font-size: 18px; text-align: center; color: #ffe9a8; }
     .haipai-stage .modal .close { display: block; margin: 16px auto 0; }
     .haipai-stage .modal .xclose { position: fixed; right: 10px; top: calc(env(safe-area-inset-top) + 10px); padding: 8px 14px; font-size: 13px; z-index: 2; }
@@ -223,6 +227,29 @@ body.site-haipai .hub-strip { flex: none; }
     .haipai-stage #banner.seven.rb .tier span:nth-child(4) { animation-delay: -1.05s; }
     .haipai-stage #banner.seven .tglow { font-size: min(21cqw, 128px, 17cqh); white-space: nowrap; text-shadow: 0 0 26px #ffd84d, 0 0 50px #6dffb0; animation: pop .5s ease-out both; }
     .haipai-stage #banner.seven .sub { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 2px; white-space: normal; }
+    /* 下の空き（--foot、ふだんは0）：web100 では、縦のスマホの画面の下を X のアプリのボタンが使うので、ゲームの枠をその分だけ短くする。
+       台の絵（#g3d）と、枠いっぱいに敷く幕だけは、空きの所まで伸ばす */
+    .haipai-stage #aura, .haipai-stage #flash, .haipai-stage #touch, .haipai-stage #rays, .haipai-stage #confetti, .haipai-stage #dim, .haipai-stage #shoots, .haipai-stage #blackout, .haipai-stage .modal { bottom: calc(0px - var(--foot, 0px)); }
+    /* 背の低い縦（iPhone SE を X の中で開くと、枠は 375×428）：文字を上へ寄せて小さくし、牌とボタンの場所をあける。
+       --low は game.js への合図（天和の牌の場所・待ちの枠の大きさをこれで切りかえる） */
+    @container (orientation: portrait) and (max-height: 550px) {
+        .haipai-stage #g3d { --low: 1; }
+        .haipai-stage #home .catch { margin-bottom: 10px; }
+        .haipai-stage #waits { padding: 5px 12px 4px; }
+        .haipai-stage #waits .wt { font-size: 14px; }
+        .haipai-stage #waits .wl { margin-top: 4px; }
+        .haipai-stage #waits .wn { margin-top: 2px; }
+        .haipai-stage #banner { top: 12%; }
+        .haipai-stage #banner .sub { margin-top: 3px; line-height: 1.4; }
+        .haipai-stage #banner .new { margin-top: 5px; }
+        .haipai-stage #banner.tenhou .tier, .haipai-stage #banner.tenhou .tglow { font-size: 15cqh; }
+        .haipai-stage #banner.seven .tier, .haipai-stage #banner.seven .tglow { font-size: 13cqh; }
+        .haipai-stage #banner .lb { font-size: 13px; padding: 2px 12px; }
+        .haipai-stage #banner .pt { font-size: 30px; }
+        .haipai-stage #banner .pt small { font-size: 16px; }
+        .haipai-stage #banner .ty, .haipai-stage #banner .rr { font-size: 12px; line-height: 1.35; }
+        .haipai-stage #result.low { bottom: 18px; }
+    }
     /* 横長の電話：手牌が下の4分の1を使うので、ボタンと案内はその上に */
     @container (orientation: landscape) and (max-height: 520px) {
         .haipai-stage #banner { top: 11%; }

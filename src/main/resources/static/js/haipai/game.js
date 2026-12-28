@@ -503,7 +503,7 @@ const PITCH = 1.04;
 const HAND_Z = 3.2, WALL_Z = -3.9, WALL_N = 17;
 let HAND_TILT = 0.36; // 手牌を後ろへ倒す角度。カメラの見下ろす角度に合わせて fitCamera で決め直す
 const V = {tiles: [], fx: [], pillars: []};
-let renderer, scene, cam, W = 1, H = 1;
+let renderer, scene, cam, W = 1, H = 1, FOOT = 0, LOW = false;
 const qE = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const stdMat = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: new THREE.Color(color), roughness: 0.6, metalness: 0}, o));
 const Q_DOWN = qE(Math.PI / 2, 0, 0); // 伏せて寝かせる
@@ -1075,11 +1075,15 @@ function rectIn(e) {
 function fitCamera() {
     W = STAGE ? STAGE.clientWidth : window.innerWidth;
     H = STAGE ? STAGE.clientHeight : window.innerHeight;
-    renderer.setSize(W, H, false);
-    const aspect = W / H;
+    // 下の空き（--foot）：枠の下に、台の絵だけを伸ばす高さ。位置の計算はどれも枠（W×H）のままで、描くときだけ下へ伸ばす（frame）
+    const css = getComputedStyle($('g3d'));
+    FOOT = parseFloat(css.getPropertyValue('--foot')) || 0;
+    LOW = css.getPropertyValue('--low').trim() === '1'; // 背の低い縦（文字の大きさは index.html の側で変えている）
+    renderer.setSize(W, H + FOOT, false);
+    const aspect = W / H, tall = W <= H;
     cam.aspect = aspect;
-    cam.fov = aspect < 0.8 ? 50 : 40;
-    const pitch = aspect < 0.8 ? 1.12 : 0.86;
+    cam.fov = tall ? 50 : 40;
+    const pitch = tall ? 1.12 : 0.86;
     // 手牌の顔がカメラにほぼ正対するように倒す（立てたままだと縦長で牌の絵が潰れて読めない）
     HAND_TILT = pitch - 0.2;
     Q_STAND = qE(-HAND_TILT, 0, 0);
@@ -1088,7 +1092,7 @@ function fitCamera() {
     const place = (d, tz) => { target.set(0, 0, tz); cam.position.copy(target).addScaledVector(dir, d); cam.lookAt(target); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
     const ndc = (x, y, z) => new THREE.Vector3(x, y, z).project(cam);
     // 手牌が幅の94%（横長は80%）に収まる距離と、手牌の下のふちが下から9%に来る見る点を、交互に詰める
-    const wf = aspect < 0.8 ? 0.94 : 0.8, bf = aspect < 0.8 ? -0.82 : -0.8;
+    const wf = tall ? 0.94 : 0.8, bf = tall ? -0.82 : -0.8;
     let tz = 0.5, d = 30;
     for (let pass = 0; pass < 6; pass++) {
         let lo = 4, hi = 120;
@@ -1326,7 +1330,7 @@ function showWaits(ws, order, big) {
     const n = ws.length, many = n > 5, gap = many ? 5 : 8;
     const room = W > H ? Math.max(180, waitsRoom(big) - 28) : Math.min(W - 24, 460) - 28;
     const fit = k => Math.floor((room - (k - 1) * gap) / k);
-    const tw = fit(n) >= 24 ? Math.min(44, fit(n)) : Math.min(28, fit(Math.ceil(n / 2)));
+    const tw = fit(n) >= (LOW ? 20 : 24) ? Math.min(LOW ? 30 : 44, fit(n)) : Math.min(28, fit(Math.ceil(n / 2)));
     const th = Math.round(tw * 1.36);
     list.style.gap = (many ? 4 : 6) + 'px ' + gap + 'px';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -1375,13 +1379,16 @@ function placeWaits() {
     } else {
         // 縦長：最後の1枚の下（しぼると牌は上へ上がるので、下なら重ならない）。案内はその下
         // 待ちが多くて手牌まで届くときだけ、案内は最後の1枚の上へ
-        const top = r.bottom + 14;
+        // 背の低い画面では、枠が画面の下へはみ出さない所まで上げる
+        const top = Math.min(r.bottom + (LOW ? 7 : 14), H - 14 - bh);
         // 手牌の上端：後ろへ倒して立てた牌の、上の角（手前と奥）の高い方
         const handTop = Math.min(...[-1, 1].map(s => (1 - new THREE.Vector3(0, T3.h / 2, s * T3.d / 2).applyQuaternion(Q_STAND).add(standAt(6).p).project(cam).y) / 2 * H));
         box.style.left = (W - bw) / 2 + 'px';
         box.style.top = top + 'px';
-        h.style.top = (top + bh + 10 + 28 <= handTop ? top + bh + 10 : r.top - 40) + 'px';
+        const under = top + bh + 10 + 28 <= handTop;
+        h.style.top = (under ? top + bh + 10 : r.top - 40) + 'px';
         h.style.bottom = 'auto';
+        h.style.right = !under && r.top - 40 < 104 ? '146px' : ''; // 上に出すとき、右上のスキップと重ねない
     }
 }
 function hideWaits() {
@@ -1389,6 +1396,7 @@ function hideWaits() {
     waitsBig = null;
     $('hint').style.top = '';
     $('hint').style.bottom = '';
+    $('hint').style.right = '';
 }
 // そろった面子（順子・刻子）を金色にふちどる。新しくそろった面子があれば粒も出す
 function glowSets(ids, fx) {
@@ -1537,12 +1545,13 @@ async function promote(pull, at) {
 function showAt(i) {
     if (W > H) return standAt(i);
     const tanH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const d = (7 * PITCH + 0.3) / (0.86 * 2 * tanH * cam.aspect);
-    const visH = 2 * d * tanH;
     const row = i < 7 ? 0 : 1, col = i % 7;
     const x = (col - 3) * PITCH + (i === 13 ? 0.3 : 0) - (row ? 0.15 : 0);
     // 2段の真ん中は、上の文字（天和・役満・点数・役・めずらしさ 約135px）の下と、下のボタン（2段 約96px）の上のまん中
-    const textBottom = S.showText || H * 0.09 + Math.min(W * 0.31, 170, H * 0.22) * 1.05 + 135, btnTop = H * 0.97 - 96;
+    const textBottom = S.showText || H * 0.09 + (LOW ? H * 0.15 : Math.min(W * 0.31, 170, H * 0.22)) * 1.05 + (LOW ? 96 : 135), btnTop = LOW ? H - 18 - 92 : H * 0.97 - 96;
+    // 幅の86%に7枚。文字とボタンの間に入りきらないときは、入る大きさまで小さくする
+    const d = Math.max((7 * PITCH + 0.3) / (0.86 * 2 * tanH * cam.aspect), T3.h * 2.12 * H / (2 * tanH * Math.max(60, btnTop - textBottom - 12)));
+    const visH = 2 * d * tanH;
     const sy = (textBottom + btnTop) / 2 / H + (row ? 1 : -1) * (T3.h * 0.56) / visH;
     const p = new THREE.Vector3(x, (1 - 2 * sy) * visH / 2, -d).applyMatrix4(cam.matrixWorld);
     return {p, q: camFace()};
@@ -1573,7 +1582,7 @@ function confetti(n) {
         d.style.background = cols[i % cols.length];
         box.appendChild(d);
         const dx = (Math.random() - 0.5) * 180, rot = (Math.random() - 0.5) * 1440;
-        d.animate([{transform: 'translate(0, -40px) rotate(0deg) rotateY(0deg)'}, {transform: 'translate(' + dx + 'px, ' + (H + 60) + 'px) rotate(' + rot + 'deg) rotateY(900deg)'}],
+        d.animate([{transform: 'translate(0, -40px) rotate(0deg) rotateY(0deg)'}, {transform: 'translate(' + dx + 'px, ' + (H + FOOT + 60) + 'px) rotate(' + rot + 'deg) rotateY(900deg)'}],
             {duration: 2600 + Math.random() * 2400, delay: Math.random() * 900, easing: 'cubic-bezier(.25, .4, .5, 1)', fill: 'both'}).onfinish = () => d.remove();
     }
 }
@@ -2203,7 +2212,7 @@ async function sevenShow(pull, at) {
     await starsToTiles(pull);
     $('dipper').hidden = true;
     // 縦長の2段の位置：上の文字（七星無靠・札・点数・説明・めずらしさ 約165px）の下にそろえる
-    S.showText = H * 0.09 + Math.min(W * 0.21, 128, H * 0.17) * 1.05 + 165;
+    S.showText = LOW ? H * 0.09 + H * 0.13 * 1.05 + 118 : H * 0.09 + Math.min(W * 0.21, 128, H * 0.17) * 1.05 + 165;
     await carousel(ids);
     S.showcase = {ids};
     const b = $('banner'), tier = b.querySelector('.tier'), sub = b.querySelector('.sub'), tg = b.querySelector('.tglow');
@@ -2702,7 +2711,9 @@ function frame() {
         cam.position.add(off);
         cam.updateMatrixWorld();
     }
+    if (FOOT) cam.setViewOffset(W, H, 0, 0, W, H + FOOT);
     renderer.render(scene, cam);
+    if (FOOT) cam.clearViewOffset();
     if (off) { cam.position.sub(off); cam.updateMatrixWorld(); }
     requestAnimationFrame(frame);
 }

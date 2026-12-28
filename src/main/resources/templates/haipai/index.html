@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('haipai')}"></header>
 
 <!-- No.008：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す。サーバーに知らせるのは遊ばれた数だけ -->
+<div class="haipai-frame">
 <main class="haipai-stage" th:attr="data-rival=${rival},data-record=${rivalRecord}">
     <h1 class="visually-hidden">配牌ガチャ</h1>
     <canvas id="g3d"></canvas>
@@ -79,6 +80,7 @@
     <div id="blackout" hidden></div>
 
 </main>
+</div>
 
 <script th:src="@{/js/play.js}" data-site="haipai"></script>
 <script th:src="@{/js/haipai/engine.js}"></script>
