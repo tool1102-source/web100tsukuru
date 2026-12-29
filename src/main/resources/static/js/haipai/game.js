@@ -1067,6 +1067,7 @@ function updateFx(now, dt) {
 // web100 の中では、ゲームは上の「戻る」帯の下の枠（.haipai-stage）に入る。枠は transform で固定表示の基準になるので、
 // 画面の大きさは枠で測り、getBoundingClientRect の位置は枠の左上からの位置に直して使う（試作では画面全体）
 const STAGE = document.querySelector('.haipai-stage');
+const RINGS = STAGE || document.body; // 衝撃の輪を足す所。枠の外（body の直下）に足すと、web100 では形の指定が効かず、輪が見えない
 function rectIn(e) {
     const r = e.getBoundingClientRect(), o = STAGE ? STAGE.getBoundingClientRect() : {left: 0, top: 0};
     return {left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height};
@@ -1568,7 +1569,7 @@ function ring(at, color, delay = 0) {
     d.style.top = y + 'px';
     d.style.borderColor = color;
     d.style.boxShadow = '0 0 24px ' + color + ', inset 0 0 24px ' + color;
-    document.body.appendChild(d);
+    RINGS.appendChild(d);
     d.animate([{transform: 'translate(-50%, -50%) scale(.2)', opacity: 1}, {transform: 'translate(-50%, -50%) scale(16)', opacity: 0}], {duration: 800, delay, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'both'}).onfinish = () => d.remove();
 }
 // 紙吹雪（画面の上から降る）
@@ -1875,7 +1876,7 @@ function ringXY(x, y, color, delay = 0) {
     d.style.top = y + 'px';
     d.style.borderColor = color;
     d.style.boxShadow = '0 0 24px ' + color + ', inset 0 0 24px ' + color;
-    document.body.appendChild(d);
+    RINGS.appendChild(d);
     d.animate([{transform: 'translate(-50%, -50%) scale(.2)', opacity: 1}, {transform: 'translate(-50%, -50%) scale(16)', opacity: 0}], {duration: 800, delay, easing: 'cubic-bezier(.1, .7, .3, 1)', fill: 'both'}).onfinish = () => d.remove();
 }
 // 光の粒（または星）が画面の上を飛ぶ

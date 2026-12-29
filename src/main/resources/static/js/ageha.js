@@ -38,6 +38,7 @@
         rate: [1.3, 6.5],                                  // 火の粉の数（1秒あたり、はじめ→おわり）
         aim: [0.12, 0.45],                                 // アゲハ蝶をねらって落ちてくる割合（はじめ→おわり）
         fall: [120, 230],                                  // 落ちる速さ（px/秒、はじめ→おわり）
+        tall: 634, slow: 1.3,                              // 画面の高さがこれより低いときは、落ちる速さをゆるめる（ふつうのスマホの高さと、ゆるめ方の強さ）
         bigFrom: 15000, bigEvery: [2600, 4600], bigDamage: 2, // 15秒から大きな火の塊（かけらを2回分焦がす）
         calm: 1600                                         // 火の粉がやんでから、かけらになるまで
     };
@@ -203,9 +204,12 @@
     function progress(now) {
         return Math.min(1, Math.max(0, (now - S.startAt) / RULE.duration));
     }
+    // 背の低い画面（X の中で開いた小さい iPhone など）で同じ速さのまま落とすと、早く届くぶん狙いが外れにくく、クリアが約半分に減る。
+    // 高さに合わせてゆるめ、ふつうのスマホと同じくらいの難しさにする（まねた遊び手3人に300回ずつ遊ばせて決めた）
+    const slowdown = () => Math.min(1, Math.pow(H / RULE.tall, RULE.slow));
     function spawnSpark(now, big) {
         const k = progress(now);
-        const fall = lerp(RULE.fall[0], RULE.fall[1], k) * (0.8 + rnd() * 0.4) * (big ? 0.7 : 1);
+        const fall = lerp(RULE.fall[0], RULE.fall[1], k) * (0.8 + rnd() * 0.4) * (big ? 0.7 : 1) * slowdown();
         let x;
         if (rnd() < lerp(RULE.aim[0], RULE.aim[1], k)) {
             // アゲハ蝶をねらう：落ちるまでの間にアゲハ蝶が動く分を少しだけ見込む
