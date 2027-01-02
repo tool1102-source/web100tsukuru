@@ -34,6 +34,7 @@ public interface GameResult {
             case "mahjong" -> MahjongResult.parse(code);
             case "haipai" -> HaipaiResult.parse(code);
             case "nigero" -> NigeroResult.parse(code);
+            case "tako" -> TakoResult.parse(code);
             default -> Optional.empty();
         };
     }

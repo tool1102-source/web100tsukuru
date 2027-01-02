@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${shareTitle ?: '無限凧揚げ'}, ${shareDescription ?: '押すと糸を引き、はなすと凧が首をふる凧揚げのゲーム。カラスや旅客機をよけて、富士山も月もこえて、どこまでも上がります。上限はありません。'}, ${shareTitle != null})}"></head>
+<body th:class="'site-' + ${site ?: 'hub'}">
+<header th:replace="~{fragments/layout :: header('tako')}"></header>
+
+<!-- No.010：画面いっぱいのゲーム。遊ぶのはすべてブラウザの中で、記録と音の設定はこのブラウザにだけ残す。サーバーに知らせるのは遊ばれた数だけ -->
+<main class="tako-stage" th:attr="data-rival=${rival},data-record=${rivalRecord}">
+    <canvas id="g3d"></canvas>
+    <div id="touch" aria-label="押すと糸を引き、はなすとゆるめる"></div>
+    <div id="hud" class="ui lay" hidden><span id="num">15</span><span id="unit">m</span><div id="goal"></div></div>
+    <div id="hint" class="ui lay"></div>
+    <div id="title" class="ui lay" hidden><h1>無限凧揚げ</h1><p id="lead">どこまで上がるか。上限は、ありません。</p><div id="go">押して、糸を引く</div><div id="best0"></div></div>
+    <div id="over" class="ui" hidden><div id="pf"><canvas id="ph" width="640" height="640"></canvas><div id="line"></div></div><div id="rr"><span id="rn"></span><span id="ru"></span></div><div id="rec"></div><button id="again" type="button">もう一回</button><div class="row"><button id="share" type="button">X でシェア</button><button id="save" type="button">画像を保存</button></div></div>
+    <button id="mute" class="ui" type="button" aria-label="音を消す">音 あり</button>
+    <div id="loading" class="ui">風を待っています</div>
+    <div id="fail" hidden><p></p><button type="button" onclick="location.reload()">もう一度開く</button></div>
+</main>
+
+<script>
+// 読み込みに失敗したら、自動で1回だけ開き直す。それでもだめなら案内を出す
+function bootFail(text) { var k = 'tako-boot', again = false; try { again = !sessionStorage.getItem(k); sessionStorage.setItem(k, '1'); } catch (e) { /* 使えないときは案内だけ */ } if (again) { setTimeout(function () { location.reload(); }, 400); return; } var f = document.getElementById('fail'); f.firstElementChild.textContent = text; f.hidden = false; document.getElementById('loading').hidden = true; }
+</script>
+<script th:src="@{/js/play.js}" data-site="tako"></script>
+<!-- 先にまとめて読み始める（順番に読みに行くと、その分始まるのが遅くなる） -->
+<!-- 3Dの部品は無料の配布元から読む（うちの通信量の上限が月5GBのため）。読めなかったときは ?own=1 を付けて1度だけ開き直し、自分の所の部品を使う -->
+<script type="importmap" th:if="${param.own == null}">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js":"sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB","https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js":"sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+"}}</script>
+<script type="importmap" th:if="${param.own != null}">{"imports":{"three":"/js/tako/vendor/three.module.js"}}</script>
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js" crossorigin="anonymous" integrity="sha384-drH6BueSlcvoXCwAqWkNJvXwu2Ax3mnGOmZnIXaomedIw+uXSP9Bf/XIUINgLUW+">
+<link rel="modulepreload" th:if="${param.own == null}" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" crossorigin="anonymous" integrity="sha384-9bdc/m98xZLhaPIxVG2gNC2aYWzhRmURsrQYkzArHqsLSVeeqWmrumq2FsPRnJEB">
+<script>function own3d() { var u = new URL(location.href); if (u.searchParams.has('own')) return; u.searchParams.set('own', '1'); location.replace(u); }</script>
+<link rel="modulepreload" href="/js/tako/core.js?v=e4161bd5df">
+<link rel="modulepreload" href="/js/tako/shape.js?v=e4161bd5df">
+<link rel="modulepreload" href="/js/tako/sky.js?v=e4161bd5df">
+<link rel="modulepreload" href="/js/tako/mono.js?v=e4161bd5df">
+<link rel="modulepreload" href="/js/tako/view.js?v=e4161bd5df">
+<link rel="modulepreload" href="/js/tako/sound.js?v=e4161bd5df">
+<script type="module" th:src="@{/js/tako/game.js}" onerror="/[?&]own=/.test(location.search) ? bootFail('読み込めませんでした。電波のいい所で、もう一度開いてください。') : own3d()"></script>
+</body>
+</html>
