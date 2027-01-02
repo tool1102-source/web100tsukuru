@@ -9,6 +9,7 @@ import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -21,7 +22,7 @@ import java.util.Map;
 /**
  * 結果の画像を1枚描く筆。土台の絵の上に、字と牌を並べる。
  * 本番のサーバーには日本語の書体が無いので、字は前もって絵にした部品（resources/card/〇〇/parts.png と parts.txt）を1字ずつ置く。
- * 部品を作る道具：C:\Claude\web100-cards（逃げろは C:\Claude\goal-nige の tools/card-parts.mjs）。
+ * 部品を作る道具：C:\Claude\web100-cards（逃げろは C:\Claude\goal-nige の tools/card-parts.mjs、凧揚げ・おせちは それぞれの tools/cards.mjs）。
  */
 public final class CardPainter {
 
@@ -70,8 +71,26 @@ public final class CardPainter {
         g.drawImage(image, x, y, x + w, y + h, sx, sy, sx + w, sy + h, null);
     }
 
+    /** 部品の絵の一部を、まん中が (cx, cy) に来るように、回して（ラジアン）大きさ k 倍で置く */
+    void turned(BufferedImage image, int sx, int sy, int w, int h, double cx, double cy, double angle, double k) {
+        AffineTransform t = AffineTransform.getTranslateInstance(cx, cy);
+        t.rotate(angle);
+        t.scale(k, k);
+        t.translate(-w / 2.0, -h / 2.0);
+        g.drawImage(image.getSubimage(sx, sy, w, h), t, null);
+    }
+
     BufferedImage image(String file) {
         return read(site, file);
+    }
+
+    /** 部品の並びを書いた文（# で始まる行は飛ばす） */
+    java.util.List<String> lines(String file) {
+        try (InputStream in = open(site, file)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().map(String::strip).filter(l -> !l.isEmpty() && !l.startsWith("#")).toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     double width(String kind, String text) {

@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** No.005〜008・010 の「X でシェア」：結果のページと画像 */
+/** No.005〜008・010・011 の「X でシェア」：結果のページと画像 */
 @SpringBootTest
 @AutoConfigureMockMvc
 class GameShareTests {
@@ -43,6 +43,50 @@ class GameShareTests {
         page("/tako/r/115146-5", "3,013m「東京スカイツリーをこえて、旅客機に、引っかかりました。」｜無限凧揚げ", "上限はありません。", "115146", "3,013m");
         page("/tako/r/20000-0", "38m「糸が、切れました。」｜無限凧揚げ", "上限はありません。", "20000", "38m");
         page("/tako/r/1318000-12", "3,632億光年「宇宙の、見える果てをこえて、UFOに、さらわれました。」｜無限凧揚げ", "上限はありません。", "1318000", "3,632億光年");
+        page("/osechi/r/3514-f94-E2X2Y2M1X1A2mXcC2G2F2K5L1H2B1Y1tJ1Y3D3", "縁起 3,514「子孫が、94本に増えました。」｜縁起がききすぎるおせち", "数の子は増え、海老は年をとり、ぶりは出世します。", "3514", "3,514");
+        page("/osechi/r/0-b-0", "縁起 0「縁起が、ひとつも残りませんでした。」｜縁起がききすぎるおせち", "ブラウザですぐ遊べます。", "0", "0");
+    }
+
+    /** おせちのひとことは、ゲーム（static/js/osechi/words.js の VERDICT）と同じ。右の文は、ゲームの js で出したもの */
+    @Test
+    void おせちのひとことは_ゲームと同じ() {
+        String[][] same = {
+                {"a", "縁起に、ほとんど逃げられました。"},
+                {"b", "縁起が、ひとつも残りませんでした。"},
+                {"c", "縁起は、ほとんど机の上です。"},
+                {"d", "ほとんど、金になりました。"},
+                {"e", "半分くらい、金になりました。"},
+                {"f12", "子孫が、12本に増えました。"},
+                {"g", "出世して、金になりました。"},
+                {"h", "ぶりが、場所をとりすぎです。"},
+                {"i", "ワカシが、ブリまで出世しました。"},
+                {"j", "鯛が、金になりました。"},
+                {"k", "どれも、固く結ばれています。"},
+                {"l12", "縁起を、12個かつぎました。"},
+                {"m", "めでたすぎて、ふたが閉まりません。"},
+                {"n0", "海老が、還暦を迎えました。"},
+                {"n1", "海老が、古希を迎えました。"},
+                {"n2", "海老が、喜寿を迎えました。"},
+                {"n3", "海老が、傘寿を迎えました。"},
+                {"n4", "海老が、米寿を迎えました。"},
+                {"n5", "海老が、卒寿を迎えました。"},
+                {"n6", "海老が、白寿を迎えました。"},
+                {"n7", "海老が、百寿を迎えました。"},
+                {"n8", "海老が、茶寿を迎えました。"},
+                {"n9", "海老が、皇寿を迎えました。"},
+                {"o", "芽が、出すぎました。"},
+                {"p", "めでたさが、二重になりました。"},
+                {"q", "めでたい、としか言えません。"},
+                {"r", "見通しが、よすぎます。"},
+                {"s", "豆が、よく働きました。"},
+                {"t", "よろこびすぎて、落ち着きません。"},
+                {"u12", "初日が、12回のぼりました。"},
+                {"v", "学問が、広がりすぎました。"},
+                {"w", "だいたい、めでたく収まりました。"}
+        };
+        for (String[] v : same) {
+            assertThat(com.example.web100tsukuru.service.card.GameResult.parse("osechi", "1234-" + v[0] + "-0").orElseThrow().title()).isEqualTo("縁起 1,234「" + v[1] + "」｜縁起がききすぎるおせち");
+        }
     }
 
     /** 高さの言い方と最後にこえた目印は、ゲーム（static/js/tako/core.js）と同じ。右の値は、ゲームの js で出したもの */
@@ -125,7 +169,8 @@ class GameShareTests {
     @Test
     void ありえない結果のURLは_ふつうのページへ送り_画像は出さない() throws Exception {
         for (String bad : List.of("clacker/r/4112", "clacker/r/04112-46", "clacker/r/99999999-1", "ageha/r/100-1-21", "ageha/r/100-0-41", "ageha/r/100-2-1", "mahjong/r/12-48000-12-0-0", "mahjong/r/12-48000",
-                "haipai/r/1-123-0123456789abc", "haipai/r/1-0-0123456789abcd", "haipai/r/c-1-0123456789abcd", "haipai/r/1-1-00000123456789", "haipai/r/1-1-4444y123567890", "haipai/r/1-1-yy123567890123", "haipai/r/1-1-0123456789abcd-1999", "tako/r/123", "tako/r/0123-1", "tako/r/123-13", "tako/r/12345678-1", "tako/r/-5-1")) {
+                "haipai/r/1-123-0123456789abc", "haipai/r/1-0-0123456789abcd", "haipai/r/c-1-0123456789abcd", "haipai/r/1-1-00000123456789", "haipai/r/1-1-4444y123567890", "haipai/r/1-1-yy123567890123", "haipai/r/1-1-0123456789abcd-1999", "tako/r/123", "tako/r/0123-1", "tako/r/123-13", "tako/r/12345678-1", "tako/r/-5-1",
+                "osechi/r/100", "osechi/r/100-z-A1", "osechi/r/0100-a-A1", "osechi/r/100-f-A1", "osechi/r/100-a3-A1", "osechi/r/100-n10-B1Y3c", "osechi/r/100-a-N1", "osechi/r/100-a-A1A2", "osechi/r/100-a-A0", "osechi/r/100-a-Azz", "osechi/r/100-a-A1X2", "osechi/r/100-a-A1Y3", "osechi/r/100-a-E1Y4", "osechi/r/100-a-B1", "osechi/r/1234567-a-A1")) {
             mvc.perform(get("/" + bad)).andExpect(redirectedUrl("/" + bad.split("/")[0]));
             mvc.perform(get("/" + bad + ".jpg")).andExpect(status().isNotFound());
         }
@@ -143,6 +188,10 @@ class GameShareTests {
         // 凧揚げ：13の終わり方と7つの背景の全部、いちばん長い数字と単位まで
         for (int why = 0; why <= 12; why++) for (int n : new int[]{0, 51234, 76543, 148888, 221300, 499999, 771200, 1060000, 1300000, 1399999, 9999999}) all.add("tako/r/" + n + "-" + why);
         for (int n = 1400000; n <= 4300000; n += 100000) all.add("tako/r/" + n + "-1");
+        // おせち：ひとことの全部と、13品の全部、いちばん多い数と大きさまで
+        all.addAll(List.of("osechi/r/0-b-0", "osechi/r/5-a-A1", "osechi/r/2794-u12-M2E1Y3B3X1Y3bI3ArXbDpH5F2C1L1G1K3", "osechi/r/4306-r-E1X1Y3B3X2Y2aG4X2L2X1M1A10XbC3H4X1F3K3X1D9X1", "osechi/r/1410-o-M1X1A13X4J1YeC1D3",
+                "osechi/r/999999-l13-A6sX6sB9X9Y8cC9D9X9E9X9Y3F9X9G9X9H9X9I9X9J9X9Y1oK9X9L9X9M9X9"));
+        for (char k = 'a'; k <= 'w'; k++) all.add("osechi/r/" + (k * 37) + "-" + k + ("flu".indexOf(k) >= 0 ? "12" : k == 'n' ? "9" : "") + "-E1Y2A1aX3B2Y30J2Y7");
         Path dir = Files.createDirectories(Path.of("target/game-cards"));
         for (String code : all) {
             byte[] jpg = mvc.perform(get("/" + code + ".jpg")).andExpect(status().isOk()).andExpect(content().contentType("image/jpeg")).andReturn().getResponse().getContentAsByteArray();
@@ -156,7 +205,7 @@ class GameShareTests {
 
     @Test
     void どのゲームの遊ばれた数も受け取る() throws Exception {
-        for (String site : List.of("clacker", "ageha", "mahjong", "haipai", "nigero", "tako")) {
+        for (String site : List.of("clacker", "ageha", "mahjong", "haipai", "nigero", "tako", "osechi")) {
             mvc.perform(post("/count").param("site", site).param("event", "start")).andExpect(status().isNoContent());
         }
         mvc.perform(get("/privacy")).andExpect(content().string(containsString("日ごとの合計で数えています")));

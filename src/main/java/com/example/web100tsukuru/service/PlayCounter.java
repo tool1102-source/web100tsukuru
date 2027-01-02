@@ -38,6 +38,7 @@ public class PlayCounter {
 
     private static Map<String, String> sites() {
         Map<String, String> m = new LinkedHashMap<>();
+        m.put("osechi", "縁起がききすぎるおせち");
         m.put("tako", "無限凧揚げ");
         m.put("nigero", "ゴールを決めたら逃げろ");
         m.put("haipai", "配牌ガチャ");

@@ -1,0 +1,23 @@
+// No.011「縁起がききすぎるおせち」。試作 C:\Claude\osechi-action の sound.js を tools/to-web100.js で写したもの
+// 音：木のふた・はじける数の子・琴・除夜の鐘。録音は使わず、その場で作る。人の声に似た音は使わない
+export function createSound(isMuted) {
+    let ac, out, nb, born = 0; const ok = () => ac && ac.state === 'running' && !isMuted(), P = [293.7, 311.1, 392, 440, 466.2, 587.3, 622.3, 784, 880, 932.3, 1174.7];
+    function on() { if (isMuted()) return; if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createDynamicsCompressor(); out.threshold.value = -16; const m = ac.createGain(); m.gain.value = 0.72; out.connect(m); m.connect(ac.destination); nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') ac.resume(); }
+    const tone = (type, f0, f1, d, v, at = 0, a = 0.003) => { if (!ok()) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); };
+    const hiss = (f0, f1, d, v, q = 1, at = 0, a = 0.003) => { if (!ok()) return; const t = ac.currentTime + at, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + d); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02); };
+    const koto = (f, v = 0.2, at = 0) => { tone('triangle', f * 1.012, f, 0.9, v, at, 0.002); tone('sine', f * 2, f * 2, 0.4, v * 0.35, at, 0.002); hiss(f * 4, f * 3, 0.03, v * 0.6, 2, at); };
+    return {
+        on, state: () => ac && ac.state, quiet() { if (ac && ac.state === 'running') ac.suspend(); },
+        play(e, g) {
+            if (!ok()) return; const k = e.k, n = ac.currentTime;
+            if (k === 'open') { hiss(500, 1700, 0.09, 0.22, 0.8); tone('sine', 190, 330, 0.08, 0.14); } else if (k === 'clap') { const f = 0.35 + e.f * 0.65; tone('sine', 250, 130, 0.12, 0.75 * f); tone('triangle', 820, 610, 0.06, 0.35 * f); hiss(1500, 600, 0.05, 0.6 * f, 0.8); }
+            else if (k === 'hush') tone('sine', 120, 70, 0.22, 0.35 * Math.min(1, e.f)); else if (k === 'bonk') { tone('sine', 520, 300, 0.08, 0.3); tone('triangle', 980, 700, 0.04, 0.14); } else if (k === 'miss') { tone('sine', 210, 90, 0.14, 0.3); hiss(700, 300, 0.07, 0.15); }
+            else if (k === 'born') { if (n - born > 0.045) { born = n; const f = 480 + Math.random() * 520; tone('sine', f, f * 1.9, 0.055, 0.13); } } else if (k === 'hop') { if (n - born > 0.05) { born = n; tone('sine', 230, 480, 0.1, 0.11); } } else if (k === 'flap') { hiss(900, 350, 0.07, 0.22); tone('sine', 150, 90, 0.08, 0.2); } else if (k === 'dance') { hiss(5200, 4000, 0.04, 0.14, 1.5); hiss(5200, 4000, 0.03, 0.09, 1.5, 0.09); }
+            else if (k === 'luck') { const i = Object.keys(g.seen).length % 5; for (const [j, a] of [0, 2, 4, 5].entries()) koto(P[i + a], e.first ? 0.2 : 0.09, j * 0.055); } else if (k === 'rise') { for (let j = 0; j < 3; j++) koto(P[e.n * 2 + j * 2], 0.16, j * 0.06); tone('sine', 90, 45, 0.3, 0.6); } else if (k === 'fete') { koto(P[7], 0.13); koto(P[9], 0.11, 0.08); }
+            else if (k === 'gold') { if (n - born > 0.05) { born = n; tone('sine', 1800 + Math.random() * 900, 1800, 0.5, 0.045); } } else if (k === 'tie') { koto(P[8], 0.07); } else if (k === 'sun') { for (let j = 0; j < 4; j++) tone('sine', P[4 + j * 2], P[4 + j * 2], 1.1, 0.05, j * 0.07, 0.1); } else if (k === 'work') { tone('triangle', 660, 880, 0.06, 0.1); tone('triangle', 880, 1100, 0.06, 0.1, 0.07); }
+            else if (k === 'burst') { hiss(300, 2400, 0.3, 0.8, 0.6); tone('sine', 130, 40, 0.4, 0.9); } else if (k === 'cheer') { for (let j = 0; j < 6; j++) koto(P[j + 2], 0.12, j * 0.05); tone('sine', 80, 50, 0.35, 0.7); } else if (k === 'tick') { tone('triangle', 1350, 1200, 0.05, 0.16); hiss(2600, 2000, 0.03, 0.12, 2); }
+        },
+        // 除夜の鐘
+        gong() { for (const [f, v, d] of [[104, 0.5, 5], [157, 0.22, 4], [211, 0.3, 3.6], [272, 0.14, 2.6], [338, 0.16, 2.2], [451, 0.08, 1.4]]) tone('sine', f, f * 0.997, d, v, 0, 0.006); hiss(420, 200, 0.16, 0.5, 0.7); }, done() { for (const [j, a] of [0, 2, 3, 5, 7].entries()) koto(P[a], 0.15, j * 0.1); }
+    };
+}

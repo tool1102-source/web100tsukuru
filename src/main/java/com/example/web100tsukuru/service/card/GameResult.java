@@ -25,7 +25,7 @@ public interface GameResult {
 
     /** URL の中身を読む。形がおかしければ空 */
     static Optional<GameResult> parse(String site, String code) {
-        if (code == null || code.length() > 60) {
+        if (code == null || code.length() > 120) {
             return Optional.empty();
         }
         return switch (site) {
@@ -35,6 +35,7 @@ public interface GameResult {
             case "haipai" -> HaipaiResult.parse(code);
             case "nigero" -> NigeroResult.parse(code);
             case "tako" -> TakoResult.parse(code);
+            case "osechi" -> OsechiResult.parse(code);
             default -> Optional.empty();
         };
     }

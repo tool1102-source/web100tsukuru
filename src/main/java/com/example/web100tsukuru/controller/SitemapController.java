@@ -50,6 +50,7 @@ public class SitemapController {
         url(xml, "/haipai", null);
         url(xml, "/nigero", null);
         url(xml, "/tako", null);
+        url(xml, "/osechi", null);
         url(xml, "/privacy", null);
         for (Poll p : pollService.page(1, MAX_POSTS)) {
             LocalDateTime updated = p.getReportedAt() != null ? p.getReportedAt() : p.getCreatedAt();

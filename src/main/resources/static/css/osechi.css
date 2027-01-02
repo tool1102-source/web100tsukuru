@@ -1,0 +1,61 @@
+/* No.011「縁起がききすぎるおせち」：画面いっぱいのゲーム（上に「webサイト100個作る人」へ戻る細い帯だけ）。
+   試作 C:\Claude\osechi-action から tools/to-web100.js で作ったもの。直すときは試作を直して流し直す */
+body.site-osechi { margin: 0; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; background: #1c0f0a; overscroll-behavior: none; display: flex; flex-direction: column; color: #fff8ea; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: none; --strip-bg: #8f1d10; --strip-ink: #fff8ea; }
+body.site-osechi .hub-strip { flex: none; }
+/* 枠：中の「画面に固定」の部品は、この枠の中に固定される（transform と container-type が基準を作る） */
+.osechi-stage { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; transform: translateZ(0); container-type: size; line-height: normal; font-size: 16px; letter-spacing: normal; font-family: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif; font-weight: 700; }
+.osechi-stage :is(h1, h2, h3, p) { line-height: normal; letter-spacing: normal; }
+.osechi-stage * { box-sizing: border-box; }
+.osechi-stage [hidden] { display: none !important; }
+.osechi-stage { --m: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.osechi-stage #g3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.osechi-stage #touch { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+.osechi-stage .ui { position: fixed; z-index: 2; text-shadow: 0 1px 10px rgba(20, 6, 0, .8), 0 0 2px rgba(20, 6, 0, .6); }
+.osechi-stage .lay { pointer-events: none; }
+.osechi-stage button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.osechi-stage button:focus-visible { outline: 3px solid #ffd24a; outline-offset: 3px; }
+.osechi-stage #mute { right: 6px; top: calc(env(safe-area-inset-top) + 4px); padding: 10px; font-size: 12px; z-index: 4; opacity: .85; }
+.osechi-stage #hud { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 14px); display: flex; justify-content: center; gap: min(11cqw, 70px); line-height: 1; font-variant-numeric: tabular-nums; }
+.osechi-stage #hud div { text-align: center; min-width: 88px; }
+.osechi-stage #hud span { display: block; font-size: 12px; margin-bottom: 6px; opacity: .9; }
+.osechi-stage #hud b { font-size: min(10.5cqw, 48px); font-weight: 800; letter-spacing: -.01em; }
+.osechi-stage #pt b { color: #ffd978; display: inline-block; }
+.osechi-stage #hud.soon #clock b { color: #ff8a66; }
+.osechi-stage #hint { left: 0; right: 0; bottom: 15%; text-align: center; font-size: min(5.4cqw, 25px); opacity: 0; transition: opacity .2s; }
+.osechi-stage #hint.in { opacity: 1; }
+.osechi-stage #title { left: 0; right: 0; top: calc(env(safe-area-inset-top) + 7cqh); text-align: center; }
+.osechi-stage #title h1 { margin: 0; font-family: var(--m); font-weight: 700; font-size: min(10.6cqw, 64px); line-height: 1.24; letter-spacing: .02em; }
+.osechi-stage #title p { margin: 12px 0 0; font-size: min(4cqw, 20px); }
+.osechi-stage .say { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; font-family: var(--m); line-height: 1.1; will-change: transform, opacity; animation: say 1.5s both; }
+.osechi-stage .say b { display: block; font-size: min(10.4cqw, 52px); font-weight: 700; color: #ffe7a4; }
+.osechi-stage .say i { display: block; font-style: normal; font-size: min(4cqw, 19px); margin-bottom: 4px; }
+.osechi-stage .say.s { animation-duration: 1s; } .osechi-stage .say.s b { font-size: min(6.4cqw, 32px); }
+@keyframes say { 0% { opacity: 0; scale: 1.7; } 14% { opacity: 1; scale: 1; } 74% { opacity: 1; scale: 1; translate: 0 -12px; } 100% { opacity: 0; translate: 0 -34px; } }
+.osechi-stage #says { inset: 0; overflow: hidden; }
+.osechi-stage #loading { inset: 0; display: grid; place-content: center; font-size: 15px; background: #1c0f0a; z-index: 5; }
+.osechi-stage #fail { position: fixed; z-index: 9; inset: 0; display: grid; place-content: center; gap: 18px; padding: 30px; text-align: center; background: #1c0f0a; }
+.osechi-stage #fail button { justify-self: center; padding: 14px 26px; background: #fff8ea; color: #2a140a; font-size: 17px; }
+.osechi-stage #over { --b: 46px; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; text-shadow: none; }
+.osechi-stage #over button { pointer-events: auto; }
+.osechi-stage #num.up { animation: up .28s; } @keyframes up { 40% { scale: 1.28; } }
+.osechi-stage .say.new { left: 0 !important; right: 0; top: 30% !important; animation: nen 1.9s both; } .osechi-stage .say.new b { font-size: min(17cqw, 96px); letter-spacing: .08em; color: #fff8ea; } @keyframes nen { 0% { opacity: 0; scale: 1.15; } 18% { opacity: 1; scale: 1; } 72% { opacity: 1; } 100% { opacity: 0; } }
+.osechi-stage #over::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; z-index: -1; background: linear-gradient(rgba(28, 15, 10, 0), rgba(28, 15, 10, .88) 34%, rgba(28, 15, 10, .97)); }
+.osechi-stage #card { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--b) + 138px); padding: 0 20px; text-align: center; }
+.osechi-stage #card:has(~ #foot .vs) { bottom: calc(env(safe-area-inset-bottom) + var(--b) + 158px); }
+.osechi-stage #name { font-family: var(--m); font-size: min(6.3cqw, 34px); line-height: 1.26; color: #ffe7a4; text-wrap: balance; } .osechi-stage #sub { display: none; }
+.osechi-stage #list { list-style: none; margin: 5px auto 0; padding: 0; width: min(100%, 330px); font-size: 14px; } .osechi-stage #list li { display: grid; grid-template-columns: 7.2em 3em 1fr; align-items: baseline; padding: 3px 0; border-bottom: 1px solid rgba(242, 192, 83, .22); text-align: left; } .osechi-stage #list .b { text-align: right; padding-right: 14px; font-variant-numeric: tabular-nums; } .osechi-stage #list .c { color: #d8c3a0; font-weight: 600; font-size: 13px; }
+.osechi-stage #foot { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--b)); display: flex; flex-direction: column; align-items: center; }
+.osechi-stage #sum { display: flex; align-items: baseline; gap: 10px; margin-bottom: 7px; } .osechi-stage #sum span { font-size: 13px; } .osechi-stage #sum b { font-size: 32px; line-height: 1; color: #ffd978; font-variant-numeric: tabular-nums; } .osechi-stage #sum i { font-style: normal; font-size: 12px; color: #d8c3a0; } .osechi-stage #sum.vs { flex-wrap: wrap; justify-content: center; gap: 2px 10px; } .osechi-stage #sum.vs i { width: 100%; text-align: center; font-size: 13px; color: #fff8ea; } .osechi-stage #title p.vs { color: #ffd978; }
+.osechi-stage #again { background: #c02a17; color: #fff8ea; font-size: 18px; padding: 12px 0; width: min(74cqw, 300px); border: 1px solid #f2c053; border-radius: 3px; } .osechi-stage #over .row { display: flex; gap: 4px; } .osechi-stage #over .row button { font-size: 14px; padding: 9px 16px; text-decoration: underline; text-underline-offset: 4px; }
+.osechi-stage #over.go > * { animation: in .5s both; } .osechi-stage #over.go #foot { animation-delay: .25s; } @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+.osechi-stage.wide #title { top: 6cqh; } .osechi-stage.wide #title h1 { font-size: min(5.4cqw, 10.5cqh); } .osechi-stage.wide #title h1 br { display: none; } .osechi-stage.wide #title p { font-size: min(2cqw, 3.6cqh); } .osechi-stage.wide #hint { bottom: 7%; font-size: min(2.4cqw, 4.2cqh); } .osechi-stage.wide #hud { top: 12px; gap: 46cqw; } .osechi-stage.wide #hud b { font-size: min(5cqw, 9cqh); } .osechi-stage.wide .say b { font-size: min(5cqw, 9cqh); } .osechi-stage.wide .say i { font-size: min(1.9cqw, 3.4cqh); } .osechi-stage.wide .say.s b { font-size: min(3.2cqw, 5.6cqh); } .osechi-stage.wide .say.new b { font-size: min(9cqw, 17cqh); }
+.osechi-stage.wide #over::after { top: 0; left: 50%; height: auto; background: linear-gradient(90deg, rgba(28, 15, 10, 0), rgba(28, 15, 10, .86) 26%, rgba(28, 15, 10, .95)); } .osechi-stage.wide #card, .osechi-stage.wide #card:has(~ #foot .vs) { left: 56%; right: 3%; bottom: auto; top: 11cqh; padding: 0; } .osechi-stage.wide #name { font-size: min(3.1cqw, 5.8cqh); } .osechi-stage.wide #list { font-size: min(1.5cqw, 2.8cqh); width: 88%; } .osechi-stage.wide #list .c { font-size: .92em; } .osechi-stage.wide #foot { left: 56%; right: 3%; bottom: 7cqh; } .osechi-stage.wide #again { width: min(24cqw, 290px); padding: min(14px, 2.3cqh) 0; }
+.osechi-stage #name span { display: inline-block; }
+/* 背の低い縦の画面（X の中など。下の62画素は X のボタンが重なる）：題は1行、ボタンは横に並べる */
+@container (max-height: 600px) and (orientation: portrait) {
+  .osechi-stage #title { top: 34px; } .osechi-stage #title h1 { font-size: min(8.3cqw, 40px); } .osechi-stage #title h1 br { display: none; } .osechi-stage #title p { margin-top: 7px; }
+  .osechi-stage #over { --b: 62px; } .osechi-stage #foot { flex-flow: row wrap; justify-content: center; padding: 0 8px; } .osechi-stage #sum { width: 100%; justify-content: center; margin-bottom: 8px; } .osechi-stage #again { width: 128px; font-size: 17px; padding: 11px 0; } .osechi-stage #over .row { gap: 0; } .osechi-stage #over .row button { padding: 11px 9px; }
+  .osechi-stage #card { bottom: calc(env(safe-area-inset-bottom) + var(--b) + 92px); } .osechi-stage #card:has(~ #foot .vs) { bottom: calc(env(safe-area-inset-bottom) + var(--b) + 110px); } .osechi-stage #list li:nth-child(n + 3) { display: none; } .osechi-stage #name { font-size: min(5.2cqw, 30px); white-space: nowrap; }
+}
+.osechi-stage.wide #again { font-size: max(18px, min(1.35cqw, 2.4cqh)); width: max(230px, min(21cqw, 42cqh)); } .osechi-stage.wide #sum b { font-size: max(30px, min(2.8cqw, 5cqh)); } .osechi-stage.wide #sum span { font-size: max(13px, min(1cqw, 1.7cqh)); } .osechi-stage.wide #over .row button { font-size: max(14px, min(1.05cqw, 1.9cqh)); } .osechi-stage.wide #mute { font-size: max(12px, min(.9cqw, 1.6cqh)); } .osechi-stage.wide #hud span { font-size: max(12px, min(1cqw, 1.8cqh)); }
+

@@ -21,7 +21,7 @@ import java.time.Duration;
 @Controller
 public class GameShareController {
 
-    private static final String GAMES = "{site:clacker|ageha|mahjong|haipai|nigero|tako}";
+    private static final String GAMES = "{site:clacker|ageha|mahjong|haipai|nigero|tako|osechi}";
     private static final String CODE = "{code:[0-9a-zA-Z-]+}";
 
     private final GameCards cards;
